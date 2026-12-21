@@ -1,4 +1,4 @@
-2026.12.21D03:18:16.553104000
+2026.12.21D03:47:20.756283000
 PASS  a1.iters          q 15f             mirror 15f             tol 2
 PASS  a1.ll             q 75274.91307947  mirror 75274.91307947  tol 0.001
 PASS  a1.mono           q 1f              mirror 1f              tol 0
@@ -48,6 +48,19 @@ PASS  a3.pAll           q 0.350000000000  mirror 0.349999999999  tol 0
 PASS  a3.betw1          q 0.001100521458  mirror 0.001100521458  tol 9.9999999999999995e-07
 PASS  a3.betw21         q 0.023110950632  mirror 0.023110950632  tol 9.9999999999999995e-07
 PASS  a3.betw252        q 0.277331407589  mirror 0.277331407589  tol 9.9999999999999995e-07
+PASS  a4.peak0          q 0.127402832361  mirror 0.127402832361  tol 9.9999999999999995e-08
+PASS  a4.peak1          q 0.168208341542  mirror 0.168208341542  tol 9.9999999999999995e-08
+PASS  a4.sbar           q 0.145343572497  mirror 0.145343572497  tol 9.9999999999999998e-13
+PASS  a4.top            q 8266.247321939  mirror 8266.247321939  tol 9.9999999999999995e-07
+PASS  a4.gap            q 14.68149333012  mirror 14.68149333012  tol 9.9999999999999995e-07
+PASS  a4.gainD1         q 1.439900734112  mirror 1.439900734112  tol 1.0000000000000001e-09
+PASS  a4.sepStop        q 0.002223795151  mirror 0.002223795151  tol 1e-08
+PASS  a4.grow           q 2.223782632610  mirror 2.223782632612  tol 0.0001
+PASS  a4.escD           q 9f              mirror 9f              tol 0
+PASS  a4.topD           q 15f             mirror 15f             tol 0
+PASS  a4.topA           q 8f              mirror 8f              tol 0
+PASS  a4.gridGap        q 0.009256366458  mirror 0.009256366458  tol 9.9999999999999995e-07
+PASS  a4.floor          q 1408.991548509  mirror 1408.991548509  tol 9.9999999999999995e-07
 PASS  b1.ret.static     q 0.021240753665  mirror 0.021240753665  tol 1.0000000000000001e-05
 PASS  b1.vol.static     q 0.137328974832  mirror 0.137328974832  tol 1.0000000000000001e-05
 PASS  b1.sr.static      q 0.083210443107  mirror 0.083210443107  tol 1.0000000000000001e-05
@@ -102,4 +115,4 @@ PASS  c1.ptCash.trans   q 0.478456851305  mirror 0.478456851305  tol 1.000000000
 PASS  c1.day.trans      q 980f            mirror 980f            tol 0
 PASS  c1.stress.trans   q 0.503           mirror 0.503           tol 0
 PASS  c2.maxdiff        q 0f              mirror 0f              tol 9.9999999999999998e-13
-103 of 103 pass
+116 of 116 pass
