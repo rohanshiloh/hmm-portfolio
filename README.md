@@ -41,6 +41,7 @@ Set `QOSQP=/path/to/qosqp` (no extension) to use another.
 | A1 | What does Baum–Welch get back from ten years? |
 | A2 | Filter, smoother and Viterbi against the true path |
 | A3 | The book as the probability of stress runs from 0 to 1 |
+| A4 | The landscape Baum–Welch climbs: two summits, a pass, and a start that stops on it |
 | B1 | Twenty worlds, ten years out of sample: static, filter, smoother, oracle |
 | B2 | How fast a regime belief decays, and what it means for a multi-period plan |
 | C1 | Error bars on a regime: the state and the regime's mean, drawn |

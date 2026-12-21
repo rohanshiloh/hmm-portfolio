@@ -66,6 +66,19 @@ w0:WS 0; P:w0`P; s:w0`s; r:w0`r; TIN:.hm.TIN; TOUT:.hm.TOUT;
   rb:(sum .hm.dg Bt)%sum .hm.dg Wi;
   .d.put'[("a3.betw1";"a3.betw21";"a3.betw252");rb*1 21 252];};
 
+/ ── A4: two free numbers, the two volatilities: the landscape Baum–Welch climbs ──
+.d.a4:{[] x:avg each TIN#r; a:0.98; q:sqrt 252f; sb:sqrt avg {x*x} x-avg x;
+  gd:(0.08+0.0025*til 57)%q; gg:gd cross gd; Ls:.hm.ll2[x;a;gg[;0];gg[;1]];
+  .d.csv["a4_surface";`s0`s1`ll;(q*gg[;0];q*gg[;1];Ls)];
+  st:(0.09 0.21%q;0.21 0.09%q;0.21 0.21%q;((q*sb)+-5e-6 5e-6)%q);
+  V:.hm.vpath[x;a;;30] each st; Lp:{[x;a;v] .hm.ll2[x;a;v[;0];v[;1]]}[x;a] each V;
+  .d.csv["a4_paths";`path`step`s0`s1`ll;(raze 31#'`A`B`C`D;raze 4#enlist til 31;q*raze V[;;0];q*raze V[;;1];raze Lp)];
+  top:last Lp 0; ps:first .hm.ll2[x;a;enlist sb;enlist sb]; sep:abs V[3;;0]-V[3;;1];
+  .d.put'[("a4.peak0";"a4.peak1";"a4.sbar";"a4.top";"a4.gap";"a4.gainD1";"a4.sepStop";"a4.grow");
+    (q*last[V 0]0;q*last[V 0]1;q*sb;top;top-ps;Lp[3;1]-Lp[3;0];100*q*sep 1;sep[3]%sep 2)];
+  .d.put'[("a4.escD";"a4.topD";"a4.topA";"a4.gridGap";"a4.floor");
+    (first where 1<100*q*sep;first where 0.01>top-Lp 3;first where 0.01>top-Lp 0;top-max Ls;top-min Ls)];};
+
 / ── B1: four rules, twenty worlds, ten years out of sample each ─────────────────
 .d.b1:{[] ms:`ret`vol`sr`dd`to`cash; R:.hm.RULES;
   g:{[m;k] {[m;k;W] W[`out;k;m]}[m;k] each WS};                  / one measure, one rule, every world
@@ -102,7 +115,7 @@ w0:WS 0; P:w0`P; s:w0`s; r:w0`r; TIN:.hm.TIN; TOUT:.hm.TOUT;
   .d.put["c2.maxdiff";max max abs on-TIN _ al]; .d.put["c2.us";1e-3*(`long$dt)%TOUT];};
 
 / ── run, then compare with the mirror ───────────────────────────────────────────
-.d.run'[("A1";"A2";"A3";"B1";"B2";"C1";"C2");(.d.a1;.d.a2;.d.a3;.d.b1;.d.b2;.d.c1;.d.c2)];
+.d.run'[("A1";"A2";"A3";"A4";"B1";"B2";"C1";"C2");(.d.a1;.d.a2;.d.a3;.d.a4;.d.b1;.d.b2;.d.c1;.d.c2)];
 .d.T:([] name:.d.E[;0]; val:.d.E[;1]);
 `:bench/numbers.csv 0: csv 0: .d.T;
 `:bench/engine.txt 0: enlist "dump.q (KDB-X / kdb+ ",string[.z.K],", OSQP ",.qp.ver[::],")";

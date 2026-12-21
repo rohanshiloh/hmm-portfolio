@@ -111,6 +111,21 @@ if[not `qp in key `; system"l qp.q"];
 .hm.dd:{w:prds 1+x; max 1-w%maxs w};                              / maximum drawdown
 .hm.eqw:{[mu;S;k] w:10#0.1; (.hm.YR*w wsum mu k;sqrt .hm.YR*w wsum (S k) mmu w)};   / an equal-weighted book
 
+/ ── Lab A4: a model with two free numbers ─────────────────────────────────────
+/ One return series x. Both means are held at its average and both states stay with probability a, so that
+/ swapping the names of the states changes nothing. The two volatilities v are all that is left to fit.
+.hm.P2:{[x;a;v] `pi`A`mu`S!(0.5 0.5;(a,1-a;(1-a),a);2#enlist enlist avg x;{enlist enlist x*x} each v)};
+/ the log-likelihood at many pairs (s0;s1) at once: one forward pass, each day a vector op across the pairs
+.hm.ll2:{[x;a;s0;s1] d:x-avg x; g:count s0;
+  st:{[a;s0;s1;st;d] p0:st 0; p1:st 1; e:0.5*d*d;
+    u0:(p1+a*p0-p1)*(exp neg e%s0*s0)%s0; u1:(p0+a*p1-p0)*(exp neg e%s1*s1)%s1;
+    c:u0+u1; (u0%c;u1%c;st[2]+log c)}[a;s0;s1]/[(g#0.5;g#0.5;g#0f);d];
+  st[2]-0.5*(count x)*log 2*.mc.pi};
+/ one Baum–Welch step on the two volatilities: the smoother, then a weighted variance per state
+.hm.vstep:{[x;a;v] G:.hm.post[.hm.P2[x;a;v];enlist each x]`g; d2:{x*x} x-avg x; sqrt (d2 wsum G)%sum G};
+/ n steps from v0: n+1 points, the start included
+.hm.vpath:{[x;a;v0;n] .hm.vstep[x;a]\[n;v0]};
+
 / ── one world: 20 years, fitted on the first ten, traded weekly through the second ten ──
 .hm.TIN:2520; .hm.TOUT:2520; .hm.STEP:5; .hm.RULES:`static`filter`smoother`oracle;
 .hm.world:{[o;w] .hm.s:100+w; sm:.hm.sim .hm.TIN+.hm.TOUT; s:sm`s; r:sm`r;

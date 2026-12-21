@@ -159,6 +159,28 @@ def eqw(P, k):
     """an equal-weighted book of the ten in regime k: annual mean, annual vol"""
     w = np.full(N, .1); return YR * w @ P["mu"][k], math.sqrt(YR * w @ P["S"][k] @ w)
 
+# ---------- Lab A4: a model with two free numbers ----------------------------------
+def P2(x, a, v):
+    """one series; both means at its average; both states stay with probability a; free: the two volatilities"""
+    mu = x.mean(); return dict(pi=np.array([.5, .5]), A=np.array([[a, 1 - a], [1 - a, a]]),
+                               mu=np.array([[mu], [mu]]), S=np.array([[[v[0] * v[0]]], [[v[1] * v[1]]]]))
+def ll2(x, a, s0, s1):
+    """the log-likelihood at many pairs (s0, s1) at once"""
+    d = x - x.mean(); p0 = np.full(len(s0), .5); p1 = p0.copy(); l = np.zeros(len(s0))
+    for dd in d:
+        e = .5 * dd * dd
+        u0 = (p1 + a * (p0 - p1)) * (np.exp(-(e / (s0 * s0))) / s0)
+        u1 = (p0 + a * (p1 - p0)) * (np.exp(-(e / (s1 * s1))) / s1)
+        c = u0 + u1; p0 = u0 / c; p1 = u1 / c; l += np.log(c)
+    return l - .5 * len(x) * math.log(2 * math.pi)
+def vstep(x, a, v):
+    G = smooth(P2(x, a, v), x[:, None]); d2 = (x - x.mean()) ** 2
+    return np.sqrt(d2 @ G / G.sum(0))
+def vpath(x, a, v0, n):
+    V = [np.asarray(v0, float)]
+    for _ in range(n): V.append(vstep(x, a, V[-1]))
+    return np.array(V)
+
 RULES = ["static", "filter", "smoother", "oracle"]
 TIN, TOUT, STEP, NW = 2520, 2520, 5, 20
 def world(w):
@@ -245,6 +267,20 @@ def main():
     m = .5 * PT["mu"][0] + .5 * PT["mu"][1]; Bt = .5 * np.outer(PT["mu"][0] - m, PT["mu"][0] - m) + .5 * np.outer(PT["mu"][1] - m, PT["mu"][1] - m)
     Wi = .5 * PT["S"][0] + .5 * PT["S"][1]; rb = np.trace(Bt) / np.trace(Wi)
     for H in (1, 21, 252): put(f"a3.betw{H}", rb * H, 1e-6)
+
+    # A4: two free numbers, the two volatilities: the landscape Baum-Welch climbs
+    x = r[:TIN, :N].mean(1); a = .98; q = np.sqrt(252.); sb = math.sqrt(((x - x.mean()) ** 2).mean())
+    gd = (.08 + .0025 * np.arange(57)) / q; S0 = np.repeat(gd, 57); S1 = np.tile(gd, 57); Ls = ll2(x, a, S0, S1)
+    csv("a4_surface", ["s0", "s1", "ll"], zip(q * S0, q * S1, Ls))
+    st = [np.array([.09, .21]) / q, np.array([.21, .09]) / q, np.array([.21, .21]) / q, (q * sb + np.array([-5e-6, 5e-6])) / q]
+    V = [vpath(x, a, v, 30) for v in st]; Lp = [ll2(x, a, v[:, 0], v[:, 1]) for v in V]
+    csv("a4_paths", ["path", "step", "s0", "s1", "ll"], [(p, k, q * V[i][k, 0], q * V[i][k, 1], Lp[i][k]) for i, p in enumerate("ABCD") for k in range(31)])
+    top = Lp[0][-1]; ps = ll2(x, a, np.array([sb]), np.array([sb]))[0]; sep = np.abs(V[3][:, 0] - V[3][:, 1])
+    put("a4.peak0", q * V[0][-1, 0], 1e-7); put("a4.peak1", q * V[0][-1, 1], 1e-7); put("a4.sbar", q * sb, 1e-12)
+    put("a4.top", top, 1e-6); put("a4.gap", top - ps, 1e-6); put("a4.gainD1", Lp[3][1] - Lp[3][0], 1e-9)
+    put("a4.sepStop", 100 * q * sep[1], 1e-8); put("a4.grow", sep[3] / sep[2], 1e-4)
+    put("a4.escD", np.argmax(100 * q * sep > 1), 0); put("a4.topD", np.argmax(top - Lp[3] < .01), 0); put("a4.topA", np.argmax(top - Lp[0] < .01), 0)
+    put("a4.gridGap", top - Ls.max(), 1e-6); put("a4.floor", top - Ls.min(), 1e-6)
 
     # B1: four rules over twenty worlds, ten years out of sample each
     rowsw = [(w, k, *[WS[w]["out"][k][m_] for m_ in ("ret", "vol", "sr", "dd", "to", "cash")]) for w in range(NW) for k in RULES]

@@ -5,7 +5,7 @@
 doc/body.html holds the text. {{name fmt}} is a number from bench/numbers.csv; <!--FIG x--> a chart drawn here;
 <!--FN ...--> a footnote, numbered through the paper and set at the foot of its page. After q dump.q has
 rewritten the CSVs, this redraws every chart and number from q's run."""
-import csv, html, math, os, re
+import csv, html, json, math, os, re
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 def rd(n):
     def v(x):
@@ -148,16 +148,33 @@ def c1():
             g.rect(800, yy + dy - 5, 100, 10, "line", .8, 3); g.rect(800, yy + dy - 5, max(100 * r["held"], 2), 10, c, .8, 3, t)
     return g.out()
 
+def a4():
+    """the one figure drawn in the reader's browser: the landscape turns, so it is a canvas, and doc/a4.js draws it"""
+    S = rd("a4_surface"); Q = rd("a4_paths"); top = NUM["a4.top"]
+    g = sorted({round(100 * r["s0"], 6) for r in S}); gap = [round(top - r["ll"], 4) for r in S]   # s0 outer, s1 inner, as written
+    paths = {k: [[round(100 * r["s0"], 6), round(100 * r["s1"], 6), round(max(top - r["ll"], 0), 8)] for r in Q if r["path"] == k] for k in "ABCD"}
+    data = json.dumps(dict(n=len(g), g=g, gap=gap, paths=paths, N=len(paths["A"]) - 1, sbar=100 * NUM["a4.sbar"], passGap=NUM["a4.gap"]), separators=(",", ":"))
+    key = "".join(f'<span><i style="background:var(--{c})"></i><b>{k}</b> {t}</span>' for k, c, t in (
+        ("A", "sig", "starts at σ₀ 9%, σ₁ 21%, and climbs one summit"), ("B", "s1", "starts at σ₀ 21%, σ₁ 9%, and climbs the other"),
+        ("C", "fg", "starts with the two equal: one step to the pass, and it stays"), ("D", "ok", "starts at the pass, nudged a thousandth of a point")))
+    return ('<div class="fig3d"><canvas id="a4c" tabindex="0" role="img" aria-label="A landscape in three dimensions: the log-likelihood over the two state volatilities, with two equal summits, a pass between them on the diagonal, and four Baum–Welch climbs"></canvas>'
+            '<div class="ctl3d"><button class="btn" id="a4play" type="button">Run Baum–Welch</button>'
+            '<input type="range" id="a4step" min="0" max="30" value="30" aria-label="Baum–Welch step"><span id="a4lab">step 30 of 30</span>'
+            '<button class="btn" id="a4top" type="button">From above</button><button class="btn" id="a4reset" type="button">Reset view</button></div>'
+            f'<p class="read3d" id="a4read" aria-live="polite"></p><div class="key3d">{key}</div></div>'
+            f'<script type="application/json" id="a4data">{data}</script><script>{open("doc/a4.js").read()}</script>')
+
 CAP = dict(
  flow="<b>The whole procedure.</b> The left half is fitted once on history. The right half runs at every close: one filter step, one matrix product, one mixture, one solve.",
  a1="<b>Measured · Lab A1.</b> Left: Baum–Welch from a start that knows nothing, {{a1.iters d}} steps to convergence, never going down. Right: hollow dots are the true volatilities, filled dots the fitted ones; blue calm, orange stress. Data: <code>a1_ll.csv</code>, <code>a1_fit.csv</code>.",
  a2="<b>Measured · Lab A2.</b> The first switch into stress after day 300 of world 0, with 60 days before and 140 after. The shading is the true regime, which no method sees. The filter uses only the past; the smoother and Viterbi use the whole decade. Data: <code>a2_path.csv</code>.",
  a3="<b>Measured · Lab A3.</b> The true model, solved at 21 values of the stress probability. Blue bands are the ten names, orange is cash. The book empties into cash well before stress is more likely than not. Data: <code>a3_weights.csv</code>.",
+ a4="<b>Measured · Lab A4.</b> World 0's equal-weighted book over ten years, under a two-state model whose only free numbers are the two volatilities. Height is the log-likelihood below the best, on a log scale, and the floor carries its contour map. The two summits are one model with its states named both ways; the pass between them, on the dashed diagonal, is a single normal. Each dot is one Baum–Welch step. Drag to turn it, or run the climb again. Data: <code>a4_surface.csv</code>, <code>a4_paths.csv</code>.",
  b1="<b>Measured · Lab B1.</b> Twenty worlds, each fitted on ten years and traded weekly through the next ten. Grey: one dot per world. Blue: the mean, with a 95% interval. The smoother is purple because it cheats. Data: <code>b1_worlds.csv</code>.",
  b1path="<b>Measured · Lab B1.</b> World {{b1.pathWorld d}}, the world whose filter-over-static gain is closest to the average of the twenty. Its static book is all cash: ten years of history gave it no positive mean worth the risk. Shading marks the true stress periods. Data: <code>b1_path.csv</code>.",
  b2="<b>Measured · Lab B2.</b> Solid: the fitted matrix. Dashed: the true one. Every curve approaches the long-run share at the rate λ = a₀₀ + a₁₁ − 1. Data: <code>b2_decay.csv</code>.",
  c1="<b>Measured · Lab C1.</b> World 0. Blue: the calmest weekly date of the test decade, P(stress) = {{c1.p.calm p1}}%. Orange: the date closest to an even chance, {{c1.p.trans p0}}%. The dot is what the mixture of Lab A3 holds; the band is what 1,000 draws would hold if each knew its state. Data: <code>c1_bands.csv</code>.")
-figs = dict(flow=flow, a1=a1, a2=a2, a3=a3, b1=b1, b1path=b1path, b2=b2, c1=c1)
+figs = dict(flow=flow, a1=a1, a2=a2, a3=a3, a4=a4, b1=b1, b1path=b1path, b2=b2, c1=c1)
 def tbl(h, rows): return '<div class="scroll"><table class="num"><thead><tr>' + "".join(f"<th>{x}</th>" for x in h) + "</tr></thead><tbody>" + "".join("<tr>" + "".join(f"<td>{x}</td>" for x in r) + "</tr>" for r in rows) + "</tbody></table></div>"
 N = lambda k, f: fmt(NUM[k], f)
 def a1t():
