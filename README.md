@@ -1,0 +1,47 @@
+# Weights with a Hidden State
+
+**Regime-Switching Portfolios with Hidden Markov Models in q/KDB+**, the third of
+[Weights in Motion](https://rohanshiloh.github.io/port-opt-stack/) and
+[Weights with Error Bars](https://rohanshiloh.github.io/bayes-portfolio/).
+
+*Weights in Motion* takes μ and Σ as known; *Weights with Error Bars* makes them uncertain but constant.
+Here they switch between a calm regime and a stressed one that nobody announces. A two-state hidden Markov
+model is fitted by Baum–Welch, filtered one bar at a time, and the probability of stress is turned into the
+optimiser's μ and Σ through the mixture's moments, then solved with OSQP.
+
+**Read it:** <https://rohanshiloh.github.io/hmm-portfolio/>
+
+rohanshiloh@outlook.com
+
+## Run it
+
+```
+cd ~/Code/hmm-portfolio && q dump.q             # every lab, checked against bench/expected.csv
+cd ~/Code/hmm-portfolio && python3 mirror.py    # the NumPy answer: bench/*.csv and bench/expected.csv
+cd ~/Code/hmm-portfolio && python3 build.py     # redraw index.html from the CSVs
+```
+
+`hmm.q` loads the OSQP shim from `~/Code/port-opt-stack/c/qosqp.so`, built by that repo's `setup.sh`.
+Set `QOSQP=/path/to/qosqp` (no extension) to use another.
+
+## Files
+
+| File | What it is |
+|---|---|
+| `index.html` | The paper, written by `build.py` from `doc/` and `bench/` |
+| `hmm.q` | The library, `.hm`: simulator, filter, smoother, Viterbi, Baum–Welch, one-bar update, mixture, OSQP |
+| `dump.q` | Every lab: `bench/*.csv`, `hmmData.txt`, PASS or FAIL against the mirror |
+| `mirror.py` | `hmm.q` in NumPy, on the same random stream. Writes `bench/expected.csv` |
+| `qp.q`, `mcmc.q` | From port-opt-stack and mcmc-metropolis-hastings, unchanged |
+
+## Labs
+
+| Lab | Question |
+|---|---|
+| A1 | What does Baum–Welch get back from ten years? |
+| A2 | Filter, smoother and Viterbi against the true path |
+| A3 | The book as the probability of stress runs from 0 to 1 |
+| B1 | Twenty worlds, ten years out of sample: static, filter, smoother, oracle |
+| B2 | How fast a regime belief decays, and what it means for a multi-period plan |
+| C1 | Error bars on a regime: the state and the regime's mean, drawn |
+| C2 | The filter one bar at a time, for a tickerplant subscriber |

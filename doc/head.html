@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Weights with a Hidden State — Regime-Switching Portfolios with Hidden Markov Models in q/KDB+</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,500;0,600;1,500&family=Schibsted+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+:root{color-scheme:light;--bg:#eceff3;--sheet:#fff;--fg:#18212b;--muted:#5f6c7a;--line:#dfe4ea;--accent:#1d5c9e;--s0:#1d5c9e;--s1:#9a3a8a;--sig:#b5651d;--s0-bg:#eef4fb;--s1-bg:#f8eef6;--code-bg:#f2f5f8;--ok:#1e7a4c;--sh:#18808a;--faint:#b9c3cf;
+--display:"EB Garamond",Baskerville,Georgia,serif;--sans:"Schibsted Grotesk",-apple-system,"Segoe UI",sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0e1319;--sheet:#161d26;--fg:#e3e8ee;--muted:#93a0b0;--line:#28323e;--accent:#7aaeea;--s0:#7aaeea;--s1:#d88bcb;--sig:#e3a15e;--s0-bg:#18263a;--s1-bg:#2a1b29;--code-bg:#10161d;--ok:#5ccf95;--sh:#5cc4cc;--faint:#4a5868}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0e1319;--sheet:#161d26;--fg:#e3e8ee;--muted:#93a0b0;--line:#28323e;--accent:#7aaeea;--s0:#7aaeea;--s1:#d88bcb;--sig:#e3a15e;--s0-bg:#18263a;--s1-bg:#2a1b29;--code-bg:#10161d;--ok:#5ccf95;--sh:#5cc4cc;--faint:#4a5868}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--fg);font:14.5px/1.58 var(--sans);padding:32px 16px;display:flex;flex-direction:column;gap:22px;align-items:center}
+/* every section is a page: its own sheet, its footnotes at its foot, and a number */
+.page{width:100%;max-width:1080px;background:var(--sheet);border:1px solid var(--line);border-radius:4px;padding:48px 60px 26px}.page>*{margin-top:17px}.page>:first-child{margin-top:0}.page>.lab,.page>.scroll,.page>.code,.page>h2,.page>.toc{clear:both}
+.aibox{width:fit-content;background:#7a1f2b;color:#fff;font-size:13px;font-weight:600;padding:7px 14px;border-radius:4px}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:18px}
+.kicker{font:12px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:8px}
+h1,h2,h3,h4{font-family:var(--display);font-variant-caps:small-caps;font-weight:600;margin-bottom:0;margin-top:0;letter-spacing:.03em;line-height:1.15}
+h1{font-size:60px;line-height:1}h2{font-size:30px;border-bottom:1px solid var(--line);padding-bottom:6px}h3{font-size:22px;font-weight:500}.page>h3{margin-top:28px}.page>p{margin-top:15px}
+h3 .n{font:500 12px var(--mono);color:var(--accent);margin-right:10px}
+.subbox{display:block;width:fit-content;margin:14px 0 10px;padding:8px 18px 10px;border:1.5px solid var(--accent);border-radius:4px;background:var(--s0-bg);color:var(--accent);font:600 21px/1.3 var(--display)}
+.byline,.meta{font:12.5px/1.6 var(--mono);color:var(--muted)}.meta{text-align:right}
+.page>.abstract{margin-top:20px}.abstract{font:18px/1.5 var(--display);max-width:74ch;color:var(--fg)}
+p{margin-bottom:0;margin-top:0;color:var(--muted);max-width:78ch}p.lead{color:var(--fg)}b{color:var(--fg);font-weight:600}a{color:var(--accent)}code{font-family:var(--mono);font-size:.87em}
+.toc{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:20px 28px;border:1px solid var(--line);border-radius:4px;padding:18px 22px;background:var(--code-bg)}.toc h4{margin:0 0 6px;font-size:18px}.toc h4 a{color:var(--fg);text-decoration:none}.toc ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px}.toc li a{color:var(--muted);text-decoration:none;font-size:12.5px;display:flex;gap:8px;line-height:1.4}.toc li a:hover{color:var(--accent);text-decoration:underline}.toc .tn{font-family:var(--mono);font-size:11px;color:var(--accent);min-width:22px;flex:none;padding-top:1px}
+.page>p,.page>h3{max-width:640px}.mnote{float:right;clear:right;width:244px;margin:2px -300px 15px 0;font-size:11.5px;line-height:1.5;color:var(--muted);border-left:2px solid var(--line);padding-left:12px;text-align:left;hyphens:none}
+.page>.abstract{max-width:74ch}
+.eq{color:var(--fg);max-width:640px}
+figure{margin:24px 0 8px;display:flex;flex-direction:column;gap:10px;clear:both}figcaption{font-size:12.5px;color:var(--muted);max-width:92ch}
+.fig{overflow-x:auto}.fig svg{display:block;width:100%;min-width:640px;height:auto}.fig svg text{font-family:var(--mono);font-size:12.5px;fill:var(--muted)}.fig svg text.f{fill:var(--fg)}.fig svg text.h{font-family:var(--sans);font-size:14px;font-weight:600;fill:var(--fg)}
+.fig .hit:hover{stroke:var(--fg);stroke-width:1.5}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;padding:6px 10px 6px 0;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-weight:600;font-size:12px}
+.num td:not(:first-child),.num th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}.num td:not(:first-child){font-family:var(--mono);font-size:12.5px;white-space:nowrap}.scroll{overflow-x:auto}
+.code{position:relative;background:var(--code-bg);border:1px solid var(--line);border-radius:4px}.code pre{margin:0;padding:12px 64px 12px 14px;overflow-x:auto;font:12px/1.65 var(--mono)}.code .c{color:var(--muted)}.code .k{color:var(--s0);font-weight:600}.code .y{color:var(--s1)}.code .s{color:var(--ok)}.code .d{color:var(--sig)}.code .z{color:var(--sh)}.code .p{color:var(--muted)}
+.code button{position:absolute;top:6px;right:6px;font:500 12px var(--sans);background:var(--sheet);color:var(--accent);border:1px solid var(--line);border-radius:3px;padding:3px 8px;cursor:pointer}
+.btn{font:11.5px var(--sans);color:var(--muted);background:none;border:1px solid var(--line);border-radius:4px;padding:3px 9px;cursor:pointer}.btn:hover{color:var(--fg);border-color:var(--muted)}
+.lab{display:grid;grid-template-columns:330px minmax(0,1fr);gap:16px 36px}.lab>div{display:flex;flex-direction:column;gap:11px}.page>.lab h3{margin-top:0}
+p.notice{border-left:2px solid var(--ok);padding-left:10px;color:var(--fg);font-size:13px}p.warn{border-left:2px solid var(--sig);padding-left:10px;color:var(--fg);font-size:13px}
+.ten{margin:0;padding-left:24px;display:flex;flex-direction:column;gap:11px;color:var(--muted);max-width:78ch}.ten li::marker{font:500 12px var(--mono);color:var(--accent)}
+details.srcfile{border:1px solid var(--line);border-radius:4px;padding:0 14px}details.srcfile+details.srcfile{margin-top:8px}summary{cursor:pointer;color:var(--accent);font:500 13px var(--mono);padding:10px 0}summary span{color:var(--muted);font-family:var(--sans);margin-left:10px}details .code{margin-bottom:14px}details .code pre{max-height:560px}
+.refs2{display:flex;flex-direction:column;gap:12px}.refitem{display:grid;grid-template-columns:150px 1fr;gap:6px 18px;align-items:baseline;color:var(--muted)}.rtag{font:11px var(--mono);color:var(--accent);text-transform:uppercase;letter-spacing:.05em}.refgroup{font:600 18px var(--display);font-variant-caps:small-caps;letter-spacing:.035em;margin-top:6px}
+/* footnotes, LaTeX's way: a short rule, then small type, at the foot of the page that cites them */
+sup.fn{font-size:.72em;line-height:0}sup.fn a{text-decoration:none;padding:0 1px}
+.page>.foot{margin-top:26px;clear:both;padding-top:10px}.foot::before{content:"";display:block;width:34%;max-width:230px;border-top:1px solid var(--fg);margin-bottom:8px}
+.foot p{font-size:12px;line-height:1.5;max-width:92ch;margin-bottom:5px;padding-left:1.3em;text-indent:-1.3em}.foot sup{font-size:.8em;line-height:0;margin-right:.5em}.foot a{text-decoration:none}
+.pn{text-align:center;font:13px var(--display);color:var(--muted);margin-top:8px;clear:both}
+.page p:target,sup:target{background:var(--s0-bg)}
+.totop{position:fixed;right:16px;bottom:16px;z-index:5;font:11.5px var(--sans);color:var(--muted);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:5px 11px;text-decoration:none}
+.page{hyphens:auto;-webkit-hyphens:auto}.abstract,p,.ten li,figcaption{text-align:justify}.lab p,.byline,.meta,.toc,.refitem{text-align:left}code,pre,th,td,h1,h2,h3,h4,.toc,.mnote{hyphens:none;-webkit-hyphens:none}
+mjx-container svg{display:inline-block}.eq mjx-container[display=true]{margin:.3em 0!important}
+@media(max-width:1180px){.eq{overflow-x:auto;overflow-y:hidden}.page>p,.page>h3,.eq{max-width:none}.mnote{width:min(46%,260px);margin:4px 0 10px 20px;padding:9px 13px;border-left:3px solid var(--accent);background:var(--code-bg)}}
+@media(max-width:860px){.page{padding:28px 20px 18px}.lab{grid-template-columns:minmax(0,1fr)}h1{font-size:40px}.meta{text-align:left}.refitem{grid-template-columns:1fr}}
+@media(max-width:560px){.mnote{float:none;display:block;width:auto;margin:11px 0}.toc{grid-template-columns:1fr 1fr}p,.ten li,.abstract{text-align:left}}
+@media print{body{background:#fff;padding:0;display:block}.page{border:0;break-after:page}.totop,.btn,.code button{display:none}}
+</style>
+<script>MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']]},options:{skipHtmlTags:['script','style','textarea','pre','code']},svg:{fontCache:'global'}};</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js" defer></script>
+</head><body>
