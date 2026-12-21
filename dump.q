@@ -42,17 +42,17 @@ w0:WS 0; P:w0`P; s:w0`s; r:w0`r; TIN:.hm.TIN; TOUT:.hm.TOUT;
   .d.csv["a1_ll";`iter`ll;(1+til count lls;lls)];};
 
 / ── A2: filter, smoother and Viterbi against the true path, in sample ──────────
-.d.a2:{[] al:TIN#w0`al; gm:TIN#w0`gm; sv:.hm.vit[P;TIN#w0`L]; st:TIN#s; pf:al[;1]; ps:gm[;1];
-  .d.put'[("a2.accF";"a2.accS";"a2.accV");(avg st=pf>0.5;avg st=ps>0.5;avg st=sv)];
+.d.a2:{[] al:TIN#w0`al; gm:TIN#w0`gm; vp:.hm.vit[P;TIN#w0`L]; st:TIN#s; pf:al[;1]; ps:gm[;1];
+  .d.put'[("a2.accF";"a2.accS";"a2.accV");(avg st=pf>0.5;avg st=ps>0.5;avg st=vp)];
   sw:1+where (1=1_st)&0=-1_st;
   lag:{[a;t] first where 0.5<a t+til 26};
   lF:lag[pf] each sw; lS:lag[ps] each sw; lF:lF where not null lF; lS:lS where not null lS;
   .d.put'[("a2.nsw";"a2.lagF";"a2.lagS";"a2.missF";"a2.fpF";"a2.fnF");
     (count sw;avg lF;avg lS;count[sw]-count lF;sum (pf>0.5)&st=0;sum (pf<=0.5)&st=1)];
   nsw:{sum 0<>1_deltas x};
-  .d.put'[("a2.vitSw";"a2.trueSw";"a2.filtSw");(nsw sv;nsw st;nsw `long$pf>0.5)];
+  .d.put'[("a2.vitSw";"a2.trueSw";"a2.filtSw");(nsw vp;nsw st;nsw `long$pf>0.5)];
   t1:first sw where sw>300; ix:(t1-60)+til 200; cm:sums log 1+avg each r;
-  .d.csv["a2_path";`day`state`filt`smooth`vit`mkt;(ix;st ix;pf ix;ps ix;sv ix;(cm ix)-cm first ix)];
+  .d.csv["a2_path";`day`state`filt`smooth`vit`mkt;(ix;st ix;pf ix;ps ix;vp ix;(cm ix)-cm first ix)];
   .d.put["a2.t1";t1];};
 
 / ── A3: weights as the stress probability runs from 0 to 1 ─────────────────────
