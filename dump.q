@@ -94,7 +94,7 @@ w0:WS 0; P:w0`P; s:w0`s; r:w0`r; TIN:.hm.TIN; TOUT:.hm.TOUT;
     .d.put'[("c1.p.";"c1.allCash.";"c1.width.";"c1.ptCash.";"c1.day.";"c1.stress."),\:tag;
       (pf j;avg Wd[;10]>0.99;avg b[;1]-b[;0];pt 10;.hm.STEP*j;avg k)];
     (11#`$tag;.hm.NM,`CASH;pt;avg Wd;b[;0];b[;1];avg each flip Wd>0.001)}[pf;Ls;D];
-  x:one[jC;"calm"],'one[jT;"trans"];
+  a:one[jC;"calm"]; b:one[jT;"trans"]; x:a,'b;                  / in this order: q reads a line right to left
   .d.csv["c1_bands";`date`name`point`mean`lo`hi`held;x];};
 
 / ── C2: the filter, one bar at a time ──────────────────────────────────────────

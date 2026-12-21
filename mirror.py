@@ -267,7 +267,7 @@ def main():
         [(h, pi1 + lam ** h * (1 - pi1), pi1 - lam ** h * pi1, .2 + lt ** h * .8, .2 - lt ** h * .2) for h in hs])
 
     # C1: error bars on a regime: the state drawn from the filter, each regime's mean from its posterior
-    jC = int(np.argmin(pf[:, 1])); jT = int(np.argmin(np.abs(pf[:, 1] - .5))); g = Rng(77); D = 1000; rows = []
+    pf = w0["pf"]; jC = int(np.argmin(pf[:, 1])); jT = int(np.argmin(np.abs(pf[:, 1] - .5))); g = Rng(77); D = 1000; rows = []
     for j, tag in ((jC, "calm"), (jT, "trans")):
         u = g.u(D); z = g.nrm(D * N).reshape(D, N); k = (u < pf[j, 1]).astype(int)
         Ls = np.array([chol(P["S"][q] / P["n"][q]) for q in range(K)])
