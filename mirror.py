@@ -181,6 +181,59 @@ def vpath(x, a, v0, n):
     for _ in range(n): V.append(vstep(x, a, V[-1]))
     return np.array(V)
 
+# ---------- Lab B3: the plan: H periods ahead, a cost for every change -----------------
+def qpm(G, c, H):
+    """min 1/2 x'Gx - c'x, each of H blocks of x summing to 1, x >= 0, batched; exact, by pivoting as qp does"""
+    D, Nn = c.shape; blk = np.repeat(np.arange(H), Nn // H); E = (blk[None, :] == np.arange(H)[:, None]).astype(float)
+    act = np.ones((D, Nn), bool); X = np.zeros((D, Nn)); todo = np.arange(D); best = np.full(D, Nn + 1); tries = np.full(D, 3)
+    for it in range(500):
+        a = act[todo]; K = np.zeros((len(todo), Nn + H, Nn + H)); ii = np.arange(Nn)
+        K[:, :Nn, :Nn] = G[todo] * (a[:, :, None] & a[:, None, :]); K[:, ii, ii] += ~a
+        K[:, :Nn, Nn:] = E.T[None] * a[:, :, None]; K[:, Nn:, :Nn] = E[None] * a[:, None, :]
+        b = np.c_[c[todo] * a, np.ones((len(todo), H))]
+        x = np.linalg.solve(K, b[..., None])[..., 0]; w, lam = x[:, :Nn] * a, x[:, Nn:]
+        red = np.einsum("dij,dj->di", G[todo], w) - c[todo] + lam[:, blk]
+        bad = (a & (w < -1e-12)) | (~a & (red < -1e-12)); nb = bad.sum(1); ok = nb == 0
+        X[todo[ok]] = w[ok]; keep = ~ok
+        if not keep.any(): break
+        t, bad, nb, a = todo[keep], bad[keep], nb[keep], a[keep]
+        imp = nb < best[t]; best[t] = np.where(imp, nb, best[t]); tries[t] = np.where(imp, 3, tries[t] - 1)
+        one = np.zeros_like(bad); one[np.arange(len(t)), Nn - 1 - bad[:, ::-1].argmax(1)] = True
+        act[t] = a ^ np.where((tries[t] >= 0)[:, None], bad, one); todo = t
+    else: raise RuntimeError("qpm: pivoting did not finish")
+    X = np.maximum(X, 0); return X * (X > 1e-7)
+def planG(Ss, kap):
+    """the plan's quadratic: blocks DEL*Sigma_h + kap*I (2*kap where a later period follows), -kap*I between neighbours"""
+    D, H, n, _ = Ss.shape; G = np.zeros((D, H * n, H * n)); I = np.eye(n)
+    for h in range(H):
+        s = slice(h * n, (h + 1) * n); G[:, s, s] = DEL * Ss[:, h] + kap * I * (1 + (h < H - 1))
+        if h + 1 < H: s2 = slice((h + 1) * n, (h + 2) * n); G[:, s, s2] = -kap * I; G[:, s2, s] = -kap * I
+    return G
+def plan(mus, Ss, wprev, kap):
+    """max sum_h w_h'mu_h - DEL/2 w_h'Sigma_h w_h - kap/2 |w_h - w_(h-1)|^2, w_(-1) the book now held; returns the first period's book"""
+    H = mus.shape[1]; n = mus.shape[2]; c = mus.reshape(len(mus), -1).copy(); c[:, :n] += kap * wprev
+    return qpm(planG(Ss, kap), c, H)[:, :n]
+B3RULES = ["filter", "cost", "decay", "regime"]; KAP, HP, DECAY, BPS = 1.0, 3, .7, .002
+def b3inputs(W_, j, rule):
+    """the moments each period of the plan sees: one period; three with alpha fading by 0.7; three with the regime forecast"""
+    P = W_["P"]; al = W_["al"][W_["ts"][j]]
+    if rule == "cost": return [mix(P, al @ P["A"])]
+    if rule == "decay": mu, S = mix(P, al @ P["A"]); return [(mu * DECAY ** h, S) for h in range(HP)]
+    return [mix(P, al @ np.linalg.matrix_power(P["A"], 1 + h * STEP)) for h in range(HP)]
+def b3run(WS, rule):
+    D = len(WS); J = len(WS[0]["ts"]); wp = np.zeros((D, N + 1)); wp[:, N] = 1; Wb = np.zeros((D, J, N + 1))
+    for j in range(J):
+        ins = [b3inputs(W_, j, rule) for W_ in WS]
+        mus = np.array([[m_[0][0] for m_ in x] for x in ins]); Ss = np.array([[m_[1][0] for m_ in x] for x in ins])
+        wp = plan(mus, Ss, wp, KAP); Wb[:, j] = wp
+    return Wb
+def b3score(W_, Wb):
+    """gross and net Sharpe (BPS a unit traded, paid on the first day of the week), turnover a year, cash on stressed and calm days"""
+    R = np.c_[W_["r"], np.zeros(len(W_["r"]))][TIN:]; Wd = np.repeat(Wb, STEP, 0); x = (Wd * R).sum(1)
+    tr = np.abs(np.diff(Wb, axis=0)).sum(1); cost = np.zeros(len(x)); cost[STEP::STEP] = BPS * tr
+    st = W_["s"][TIN:]
+    return dict(gross=sharpe(x), net=sharpe(x - cost), to=tr.sum() / (TOUT / YR), cashS=Wd[st == 1, N].mean(), cashC=Wd[st == 0, N].mean(), x=x - cost)
+
 RULES = ["static", "filter", "smoother", "oracle"]
 TIN, TOUT, STEP, NW = 2520, 2520, 5, 20
 def world(w):
@@ -294,6 +347,20 @@ def main():
     put("b1.pathWorld", wm, 0); Wm = WS[wm]; o = Wm["out"]; pf = Wm["pf"]; days = np.arange(TOUT)
     wl = {k: np.cumprod(1 + o[k]["x"]) for k in RULES}; pd_ = np.repeat(pf[:, 1], STEP); sd = Wm["s"][TIN:]
     csv("b1_path", ["day"] + RULES + ["pStress", "state"], [(i, *[wl[k][i] for k in RULES], pd_[i], sd[i]) for i in days])
+
+    # B3: the plan: costs, and the regime forecast over three periods
+    t0 = time.time(); B3 = {k: [W_["W"]["filter"] for W_ in WS] if k == "filter" else b3run(WS, k) for k in B3RULES}
+    S3 = {k: [b3score(W_, B3[k][w]) for w, W_ in enumerate(WS)] for k in B3RULES}; print(f"B3: {time.time() - t0:.1f}s")
+    csv("b3_worlds", ["world", "rule", "gross", "net", "turnover", "cashStress", "cashCalm"],
+        [(str(w), k, S3[k][w]["gross"], S3[k][w]["net"], S3[k][w]["to"], S3[k][w]["cashS"], S3[k][w]["cashC"]) for w in range(NW) for k in B3RULES])
+    for k in B3RULES:
+        for m_ in ("gross", "net", "to", "cashS", "cashC"): put(f"b3.{m_}.{k}", np.mean([s_[m_] for s_ in S3[k]]), 1e-4)
+    for a, b in (("cost", "filter"), ("regime", "cost"), ("regime", "decay"), ("decay", "cost")):
+        q = np.array([S3[a][w]["net"] - S3[b][w]["net"] for w in range(NW)])
+        put(f"b3.d.{a}.{b}", q.mean(), 1e-4); put(f"b3.se.{a}.{b}", q.std(ddof=1) / NW ** .5, 1e-4); put(f"b3.win.{a}.{b}", (q > 0).sum(), 0)
+    Wm = WS[wm]; st = Wm["s"][TIN:]; sw = np.where((st[1:] == 1) & (st[:-1] == 0))[0] + 1; t1 = sw[sw > 250][0]; ix = np.arange(t1 - 40, t1 + 120)
+    cw = {k: np.repeat(np.asarray(B3[k][wm]), STEP, 0)[:, N] for k in B3RULES}
+    csv("b3_path", ["day", "state"] + B3RULES, [(i, st[i], *[cw[k][i] for k in B3RULES]) for i in ix]); put("b3.t1", t1, 0)
 
     # B2: how fast the regime is forgotten
     lam = P["A"][0, 0] + P["A"][1, 1] - 1; lt = TA[0, 0] + TA[1, 1] - 1; pi1 = (1 - P["A"][0, 0]) / (2 - P["A"][0, 0] - P["A"][1, 1])

@@ -141,6 +141,46 @@ if[not `qp in key `; system"l qp.q"];
       (sum sum abs 1_deltas W)%.hm.TOUT%.hm.YR;avg last each W;x)}[R] each W;
   `s`r`P`lls`L`ll`al`gm`ts`pf`W`out!(s;r;P;fe 1;po`L;po`ll;al;gm;ts;pf;W;out)};
 
+/ ── Lab B3: the plan: H periods ahead, a cost for every change ─────────────────
+/ Weights in Motion's .po.mpo stacks periods of its factor problem and fades alpha by a fixed decay. This is the same
+/ shape on the eleven assets here, with each period's mean AND covariance from the regime forecast, and a quadratic
+/ cost on every change of book, the one before the first period included.
+.hm.KAP:1f; .hm.HP:3; .hm.DECAY:0.7; .hm.BPS:0.002;
+/ the quadratic over (w_0;..;w_(H-1)): DEL Sigma_h + kap I down the diagonal (2 kap where a later period follows), -kap I beside it
+.hm.G:{[kap;Ss] H:count Ss; n:count first Ss; I:.mc.eye n; Z:(n;n)#0f;
+  B:{[kap;Ss;I;Z;H;h;k] $[h=k;(.hm.DEL*Ss h)+kap*I*1+h<H-1;1=abs h-k;neg kap*I;Z]}[kap;Ss;I;Z;H];
+  raze {[B;H;h] (,'/) B[h] each til H}[B;H] each til H};
+/ one OSQP handle per plan length. P: each block's upper triangle and the -kap diagonal above it, column by column.
+/ A: H budgets, then one row a variable for w >= 0.
+.hm.popen:{[n;H] N:n*H;
+  ix:raze {[n;j] b:j div n; ($[b>0;enlist j-n;0#0],(b*n)+til 1+j mod n),\:j}[n] each til N;
+  P:.qp.csc[N;N;ix[;0];ix[;1];`float$ix[;0]=ix[;1]];
+  A:.qp.csc[H+N;N;((til N) div n),H+til N;(til N),til N;(2*N)#1f];
+  `h`n`N`M`ix!(.qp.setup[P;N#0f;A;(H#1f),N#0f;(H#1f),N#1f;.hm.S];n;N;H+N;ix)};
+.hm.pretry:{[o] .hm.retries+:1;
+  .qp.warm[o`h;(o`N)#0f;(o`M)#0f]; .qp.set[o`h;`eps_abs`eps_rel`max_iter!(1e-7;1e-7;1000000)];
+  r:.qp.solve o`h; .qp.set[o`h;`eps_abs`eps_rel`max_iter!(1e-9;1e-9;100000)]; r};
+/ max sum_h w_h'mu_h - DEL/2 w_h'Sigma_h w_h - kap/2 |w_h - w_(h-1)|^2, from the book wp now held. Returns the first period's book.
+.hm.plan:{[o;mus;Ss;wp] n:o`n; c:raze mus; c[til n]+:.hm.KAP*wp;
+  .qp.updmat[o`h;.hm.G[.hm.KAP;Ss] ./: o`ix;::]; .qp.update[o`h;neg c;::;::];
+  r:.qp.solve o`h;
+  if[not `solved=r`status; r:.hm.pretry o];
+  if[not `solved=r`status; '"osqp: ",string r`status];
+  w:0f|n#r`x; w*w>1e-7};
+.hm.mpow:{[A;k] k {x mmu y}[;A]/ .mc.eye count A};
+/ what each period sees: one period; three with the mean fading by 0.7; three with the regime forecast alpha A^(1+5h)
+.hm.b3in:{[W;j;rule] P:W`P; al:W[`al] W[`ts] j; m:.hm.mix[P;al mmu P`A];
+  $[rule=`cost;enlist m;
+    rule=`decay;{[m;h] ((.hm.DECAY xexp h)*m 0;m 1)}[m] each til .hm.HP;
+    {[P;al;h] .hm.mix[P;al mmu .hm.mpow[P`A;1+h*.hm.STEP]]}[P;al] each til .hm.HP]};
+/ one world, week by week: each book is planned from the one before, so this is a scan
+.hm.b3run:{[o1;o3;W;rule] o:$[rule=`cost;o1;o3];
+  {[o;W;rule;wp;j] i:.hm.b3in[W;j;rule]; .hm.plan[o;i[;0];i[;1];wp]}[o;W;rule]\[(10#0f),1f;til count W`ts]};
+/ gross and net Sharpe (BPS a unit traded, paid on the first day of the week), turnover a year, cash on stressed and calm days
+.hm.b3score:{[W;Wb] R:.hm.TIN _ W[`r],'0f; Wd:raze {.hm.STEP#enlist x} each Wb; x:sum each R*Wd;
+  tr:sum each abs 1_deltas Wb; cost:@[count[x]#0f;.hm.STEP*1+til count tr;:;.hm.BPS*tr]; st:.hm.TIN _ W`s;
+  `gross`net`to`cashS`cashC!(.hm.sr x;.hm.sr x-cost;(sum tr)%.hm.TOUT%.hm.YR;avg Wd[where st=1;10];avg Wd[where st=0;10])};
+
 / ── a tickerplant subscriber, for real bars (not run by the labs) ───────────────
 / Fit P on history with .hm.em, seed .hm.p with the last filtered row, then subscribe to a table of
 / daily (or bar) returns, one row a bar, one column a name, in the order of the fitted model:

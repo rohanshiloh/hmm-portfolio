@@ -164,6 +164,30 @@ def a4():
             f'<p class="read3d" id="a4read" aria-live="polite"></p><div class="key3d">{key}</div></div>'
             f'<script type="application/json" id="a4data">{data}</script><script>{open("doc/a4.js").read()}</script>')
 
+R3 = dict(filter="Filter, no cost", cost="One period, with cost", decay="Three periods, mean × 0.7ʰ", regime="Three periods, regime forecast")
+def b3():
+    R = rd("b3_worlds"); g = Svg(960, 340, "Sharpe ratio before and after a 20 basis point charge on every unit traded, by rule, over twenty worlds")
+    x, y = sc(-.5, 3.5, 90, 900), sc(-.4, .8, 270, 30); yax(g, y, [-.4, -.2, 0, .2, .4, .6, .8], 90, 900, lambda v: minus(f"{v:.1f}")); g.text(90, 14, "Sharpe ratio over the test decade", k="h")
+    g.line(90, y(0), 900, y(0), "muted", 1)
+    for j, k in enumerate(R3):
+        qn = [r["net"] for r in R if r["rule"] == k]; qg = [r["gross"] for r in R if r["rule"] == k]
+        for i, (a, b) in enumerate(zip(qg, qn)): X = x(j) - 46 + 4.6 * i; g.line(X, y(a), X, y(b), "faint", 1); g.dot(X, y(b), 2.4, "faint", f"{R3[k]}, world {i}: gross {a:.2f}, net {b:.2f}")
+        mg, mn = sum(qg) / len(qg), sum(qn) / len(qn); se = math.sqrt(sum((v - mn) ** 2 for v in qn) / (len(qn) - 1) / len(qn))
+        X = x(j) + 40; g.line(X, y(mg), X, y(mn), "muted", 1.5, "3 3"); g.dot(X, y(mg), 5, "s0", f"{R3[k]}: gross {mg:.3f}", hollow=True)
+        g.line(X, y(mn - 1.96 * se), X, y(mn + 1.96 * se), "s0", 2.2); g.dot(X, y(mn), 5.5, "s0", f"{R3[k]}: net {mn:.3f} ± {se:.3f}")
+        for t, dy in zip(R3[k].split(", "), (292, 310)): g.text(x(j), dy, t, "middle", "h" if dy == 292 else "")
+    g.dot(560, 14, 5, "s0", hollow=True); g.text(571, 18, "gross"); g.dot(630, 14, 5.5, "s0"); g.text(641, 18, "net of 20 bp, with a 95% interval")
+    return g.out()
+def b3path():
+    R = rd("b3_path"); g = Svg(960, 300, "Cash held through a stress spell under each rule"); d0 = R[0]["day"]; x = sc(d0, R[-1]["day"] + 1, 70, 800); y = sc(0, 1, 250, 30)
+    stress_bands(g, x, R, "state", 30, 250); yax(g, y, [0, .25, .5, .75, 1], 70, 800, pct); g.text(70, 18, "Cash, share of the book", k="h")
+    st = lambda k: [p for i, r in enumerate(R) for p in ((x(r["day"]), y(r[k])), (x(r["day"] + 1), y(r[k])))]
+    for k, c, w, d in (("filter", "faint", 2.5, ""), ("decay", "s1", 1.8, "5 3"), ("regime", "sig", 2.2, ""), ("cost", "s0", 2.4, "")): g.path(st(k), c, w, d)
+    SH = dict(filter="filter, no cost", cost="one period + cost", decay="fixed fade", regime="regime plan")
+    ends = sorted((y(R[-1][k]), k) for k in R3); last = -1e9
+    for yy, k in ends: yy = max(yy, last + 15); g.text(808, yy + 4, SH[k], k="f"); last = yy
+    xax(g, x, [d0 + 20 * i for i in range(9)], 250, lambda d: f"{d:.0f}"); g.text(435, 292, "day of the test decade", "middle")
+    return g.out()
 CAP = dict(
  flow="<b>The whole procedure.</b> The left half is fitted once on history. The right half runs at every close: one filter step, one matrix product, one mixture, one solve.",
  a1="<b>Measured · Lab A1.</b> Left: Baum–Welch from a start that knows nothing, {{a1.iters d}} steps to convergence, never going down. Right: hollow dots are the true volatilities, filled dots the fitted ones; blue calm, orange stress. Data: <code>a1_ll.csv</code>, <code>a1_fit.csv</code>.",
@@ -173,8 +197,10 @@ CAP = dict(
  b1="<b>Measured · Lab B1.</b> Twenty worlds, each fitted on ten years and traded weekly through the next ten. Grey: one dot per world. Blue: the mean, with a 95% interval. The smoother is purple because it cheats. Data: <code>b1_worlds.csv</code>.",
  b1path="<b>Measured · Lab B1.</b> World {{b1.pathWorld d}}, the world whose filter-over-static gain is closest to the average of the twenty. Its static book is all cash: ten years of history gave it no positive mean worth the risk. Shading marks the true stress periods. Data: <code>b1_path.csv</code>.",
  b2="<b>Measured · Lab B2.</b> Solid: the fitted matrix. Dashed: the true one. Every curve approaches the long-run share at the rate λ = a₀₀ + a₁₁ − 1. Data: <code>b2_decay.csv</code>.",
+ b3="<b>Measured · Lab B3.</b> Twenty worlds, ten years each after the fit. Each grey line runs from one world's Sharpe ratio before costs to its ratio after a charge of 20 basis points on every unit traded. Blue: the means, hollow before costs and filled after, with a 95% interval. Data: <code>b3_worlds.csv</code>.",
+ b3path="<b>Measured · Lab B3.</b> World {{b1.pathWorld d}}, the first stress spell after day 250 of its test decade, shaded. Grey: B1's filter with no cost. Blue: one period with the cost. Orange: the three-period plan with the regime forecast, which expects the stress to fade. Purple, dashed: three periods with a fixed fade. Data: <code>b3_path.csv</code>.",
  c1="<b>Measured · Lab C1.</b> World 0. Blue: the calmest weekly date of the test decade, P(stress) = {{c1.p.calm p1}}%. Orange: the date closest to an even chance, {{c1.p.trans p0}}%. The dot is what the mixture of Lab A3 holds; the band is what 1,000 draws would hold if each knew its state. Data: <code>c1_bands.csv</code>.")
-figs = dict(flow=flow, a1=a1, a2=a2, a3=a3, a4=a4, b1=b1, b1path=b1path, b2=b2, c1=c1)
+figs = dict(flow=flow, a1=a1, a2=a2, a3=a3, a4=a4, b1=b1, b1path=b1path, b2=b2, b3=b3, b3path=b3path, c1=c1)
 def tbl(h, rows): return '<div class="scroll"><table class="num"><thead><tr>' + "".join(f"<th>{x}</th>" for x in h) + "</tr></thead><tbody>" + "".join("<tr>" + "".join(f"<td>{x}</td>" for x in r) + "</tr>" for r in rows) + "</tbody></table></div>"
 N = lambda k, f: fmt(NUM[k], f)
 def a1t():
@@ -188,7 +214,10 @@ def a1t():
 def b1t():
     rows = [[RL[k], N(f"b1.ret.{k}", "p1"), N(f"b1.vol.{k}", "p1"), N(f"b1.sr.{k}", "f3"), N(f"b1.dd.{k}", "p0"), N(f"b1.to.{k}", "f1"), N(f"b1.cash.{k}", "p0")] for k in RL]
     return tbl(["Rule", "Return, % a year", "Volatility, %", "Sharpe", "Worst drawdown, %", "Turnover a year", "Cash, average %"], rows)
-tables = dict(a1=a1t, b1=b1t)
+def b3t():
+    return tbl(["Rule", "Sharpe, gross", "Sharpe, net of 20 bp", "Turnover a year", "Cash on stressed days, %", "Cash on calm days, %"],
+               [[R3[k], N(f"b3.gross.{k}", "f3"), N(f"b3.net.{k}", "f3"), N(f"b3.to.{k}", "f1"), N(f"b3.cashS.{k}", "p0"), N(f"b3.cashC.{k}", "p0")] for k in R3])
+tables = dict(a1=a1t, b1=b1t, b3=b3t)
 SRC = [("hmm.q", "the library", ""), ("dump.q", "every lab, and the comparison", ""), ("mirror.py", "the same in NumPy", "py")]
 WJ = "{\u2060{"
 def main():

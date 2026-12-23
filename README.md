@@ -44,5 +44,6 @@ Set `QOSQP=/path/to/qosqp` (no extension) to use another.
 | A4 | The landscape Baum–Welch climbs: two summits, a pass, and a start that stops on it |
 | B1 | Twenty worlds, ten years out of sample: static, filter, smoother, oracle |
 | B2 | How fast a regime belief decays, and what it means for a multi-period plan |
+| B3 | Costs and the plan: a cost term in the optimiser, and three weeks planned with the regime forecast |
 | C1 | Error bars on a regime: the state and the regime's mean, drawn |
 | C2 | The filter one bar at a time, for a tickerplant subscriber |
