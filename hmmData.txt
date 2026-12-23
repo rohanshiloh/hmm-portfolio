@@ -1,4 +1,4 @@
-2026.12.21D03:47:20.756283000
+2026.12.23D09:27:58.615979000
 PASS  a1.iters          q 15f             mirror 15f             tol 2
 PASS  a1.ll             q 75274.91307947  mirror 75274.91307947  tol 0.001
 PASS  a1.mono           q 1f              mirror 1f              tol 0
@@ -95,6 +95,39 @@ PASS  b1.d.oracle       q 0.063126529864  mirror 0.063126529864  tol 1.000000000
 PASS  b1.se.oracle      q 0.017170349092  mirror 0.017170349092  tol 1.0000000000000001e-05
 PASS  b1.win.oracle     q 16f             mirror 16f             tol 0
 PASS  b1.pathWorld      q 1f              mirror 1f              tol 0
+PASS  b3.gross.filter   q 0.207704061665  mirror 0.207704061665  tol 0.0001
+PASS  b3.net.filter     q 0.015036648548  mirror 0.015036648552  tol 0.0001
+PASS  b3.to.filter      q 15.62804537996  mirror 15.62804537968  tol 0.0001
+PASS  b3.cashS.filter   q 0.472280656922  mirror 0.472280656920  tol 0.0001
+PASS  b3.cashC.filter   q 0.074354342858  mirror 0.074354342858  tol 0.0001
+PASS  b3.gross.cost     q 0.194968994953  mirror 0.194968994953  tol 0.0001
+PASS  b3.net.cost       q 0.128445743928  mirror 0.128445743928  tol 0.0001
+PASS  b3.to.cost        q 4.849911162635  mirror 4.849911162634  tol 0.0001
+PASS  b3.cashS.cost     q 0.378327195562  mirror 0.378327195562  tol 0.0001
+PASS  b3.cashC.cost     q 0.176433858702  mirror 0.176433858702  tol 0.0001
+PASS  b3.gross.decay    q 0.210887818462  mirror 0.210887818402  tol 0.0001
+PASS  b3.net.decay      q 0.119029321592  mirror 0.119029321563  tol 0.0001
+PASS  b3.to.decay       q 6.213105824206  mirror 6.213105822415  tol 0.0001
+PASS  b3.cashS.decay    q 0.470842002766  mirror 0.470842002837  tol 0.0001
+PASS  b3.cashC.decay    q 0.191577686850  mirror 0.191577686909  tol 0.0001
+PASS  b3.gross.regime   q 0.192347206941  mirror 0.192347206931  tol 0.0001
+PASS  b3.net.regime     q 0.108670175807  mirror 0.108670175827  tol 0.0001
+PASS  b3.to.regime      q 5.998913603802  mirror 5.998913602044  tol 0.0001
+PASS  b3.cashS.regime   q 0.415202416235  mirror 0.415202416276  tol 0.0001
+PASS  b3.cashC.regime   q 0.157383719818  mirror 0.157383719866  tol 0.0001
+PASS  b3.d.cost.filter  q 0.113409095379  mirror 0.113409095376  tol 0.0001
+PASS  b3.se.cost.filte  q 0.024490427416  mirror 0.024490427416  tol 0.0001
+PASS  b3.win.cost.filt  q 18f             mirror 18f             tol 0
+PASS  b3.d.regime.cost  q -0.01977556812  mirror -0.01977556810  tol 0.0001
+PASS  b3.se.regime.cos  q 0.010830921317  mirror 0.010830921349  tol 0.0001
+PASS  b3.win.regime.co  q 7f              mirror 7f              tol 0
+PASS  b3.d.regime.deca  q -0.01035914578  mirror -0.01035914573  tol 0.0001
+PASS  b3.se.regime.dec  q 0.008058925839  mirror 0.008058925844  tol 0.0001
+PASS  b3.win.regime.de  q 8f              mirror 8f              tol 0
+PASS  b3.d.decay.cost   q -0.00941642233  mirror -0.00941642236  tol 0.0001
+PASS  b3.se.decay.cost  q 0.012780790296  mirror 0.012780790297  tol 0.0001
+PASS  b3.win.decay.cos  q 10f             mirror 10f             tol 0
+PASS  b3.t1             q 284f            mirror 284f            tol 0
 PASS  b2.lam            q 0.948376973633  mirror 0.948376973633  tol 9.9999999999999995e-07
 PASS  b2.lamT           q 0.949999999999  mirror 0.949999999999  tol 9.9999999999999998e-13
 PASS  b2.half           q 13.07745805704  mirror 13.07745805704  tol 0.0001
@@ -115,4 +148,4 @@ PASS  c1.ptCash.trans   q 0.478456851305  mirror 0.478456851305  tol 1.000000000
 PASS  c1.day.trans      q 980f            mirror 980f            tol 0
 PASS  c1.stress.trans   q 0.503           mirror 0.503           tol 0
 PASS  c2.maxdiff        q 0f              mirror 0f              tol 9.9999999999999998e-13
-116 of 116 pass
+149 of 149 pass
