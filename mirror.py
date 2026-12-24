@@ -213,7 +213,7 @@ def plan(mus, Ss, wprev, kap):
     """max sum_h w_h'mu_h - DEL/2 w_h'Sigma_h w_h - kap/2 |w_h - w_(h-1)|^2, w_(-1) the book now held; returns the first period's book"""
     H = mus.shape[1]; n = mus.shape[2]; c = mus.reshape(len(mus), -1).copy(); c[:, :n] += kap * wprev
     return qpm(planG(Ss, kap), c, H)[:, :n]
-B3RULES = ["filter", "cost", "decay", "regime"]; KAP, HP, DECAY, BPS = 1.0, 3, .7, .002
+B3RULES = ["static", "filter", "cost", "decay", "regime"]; KAP, HP, DECAY, BPS = 1.0, 3, .7, .002
 def b3inputs(W_, j, rule):
     """the moments each period of the plan sees: one period; three with alpha fading by 0.7; three with the regime forecast"""
     P = W_["P"]; al = W_["al"][W_["ts"][j]]
@@ -230,7 +230,7 @@ def b3run(WS, rule):
 def b3score(W_, Wb):
     """gross and net Sharpe (BPS a unit traded, paid on the first day of the week), turnover a year, cash on stressed and calm days"""
     R = np.c_[W_["r"], np.zeros(len(W_["r"]))][TIN:]; Wd = np.repeat(Wb, STEP, 0); x = (Wd * R).sum(1)
-    tr = np.abs(np.diff(Wb, axis=0)).sum(1); cost = np.zeros(len(x)); cost[STEP::STEP] = BPS * tr
+    tr = np.abs(np.diff(Wb[:, :N], axis=0)).sum(1); cost = np.zeros(len(x)); cost[STEP::STEP] = BPS * tr   # the ten names: cash is the other side
     st = W_["s"][TIN:]
     return dict(gross=sharpe(x), net=sharpe(x - cost), to=tr.sum() / (TOUT / YR), cashS=Wd[st == 1, N].mean(), cashC=Wd[st == 0, N].mean(), x=x - cost)
 
@@ -249,7 +249,7 @@ def world(w):
               smoother=solve_mix(P, gm[ts + 1]), oracle=Wo[s[ts]])
     R = np.c_[r, np.zeros(len(r))]; out = {}
     for k in RULES:
-        W = np.repeat(Wt[k], STEP, 0); x = (W * R[TIN:]).sum(1); dw = np.abs(np.diff(Wt[k], axis=0)).sum()
+        W = np.repeat(Wt[k], STEP, 0); x = (W * R[TIN:]).sum(1); dw = np.abs(np.diff(Wt[k][:, :N], axis=0)).sum()   # the ten names: cash is the other side
         out[k] = dict(ret=YR * x.mean(), vol=YR ** .5 * x.std(ddof=1), sr=sharpe(x), dd=maxdd(x),
                       to=dw / (TOUT / YR), cash=Wt[k][:, N].mean(), x=x)
     return dict(s=s, r=r, P=P, lls=lls, llf=llf, al=al, gm=gm, ts=ts, pf=pf, W=Wt, out=out, L=L)
@@ -349,13 +349,13 @@ def main():
     csv("b1_path", ["day"] + RULES + ["pStress", "state"], [(i, *[wl[k][i] for k in RULES], pd_[i], sd[i]) for i in days])
 
     # B3: the plan: costs, and the regime forecast over three periods
-    t0 = time.time(); B3 = {k: [W_["W"]["filter"] for W_ in WS] if k == "filter" else b3run(WS, k) for k in B3RULES}
+    t0 = time.time(); B3 = {k: [W_["W"][k] for W_ in WS] if k in ("static", "filter") else b3run(WS, k) for k in B3RULES}
     S3 = {k: [b3score(W_, B3[k][w]) for w, W_ in enumerate(WS)] for k in B3RULES}; print(f"B3: {time.time() - t0:.1f}s")
     csv("b3_worlds", ["world", "rule", "gross", "net", "turnover", "cashStress", "cashCalm"],
         [(str(w), k, S3[k][w]["gross"], S3[k][w]["net"], S3[k][w]["to"], S3[k][w]["cashS"], S3[k][w]["cashC"]) for w in range(NW) for k in B3RULES])
     for k in B3RULES:
         for m_ in ("gross", "net", "to", "cashS", "cashC"): put(f"b3.{m_}.{k}", np.mean([s_[m_] for s_ in S3[k]]), 1e-4)
-    for a, b in (("cost", "filter"), ("regime", "cost"), ("regime", "decay"), ("decay", "cost")):
+    for a, b in (("cost", "filter"), ("regime", "cost"), ("regime", "decay"), ("decay", "cost"), ("cost", "static"), ("filter", "static")):
         q = np.array([S3[a][w]["net"] - S3[b][w]["net"] for w in range(NW)])
         put(f"b3.d.{a}.{b}", q.mean(), 1e-4); put(f"b3.se.{a}.{b}", q.std(ddof=1) / NW ** .5, 1e-4); put(f"b3.win.{a}.{b}", (q > 0).sum(), 0)
     Wm = WS[wm]; st = Wm["s"][TIN:]; sw = np.where((st[1:] == 1) & (st[:-1] == 0))[0] + 1; t1 = sw[sw > 250][0]; ix = np.arange(t1 - 40, t1 + 120)

@@ -98,13 +98,13 @@ w0:WS 0; P:w0`P; s:w0`s; r:w0`r; TIN:.hm.TIN; TOUT:.hm.TOUT;
     (h;pi1+(lam xexp h)*1-pi1;pi1-(lam xexp h)*pi1;0.2+0.8*lt xexp h;0.2-0.2*lt xexp h)];};
 
 / ── B3: the plan: costs, and the regime forecast over three periods ────────────────
-.d.b3:{[] o1:.hm.popen[11;1]; o3:.hm.popen[11;.hm.HP]; R3:`filter`cost`decay`regime;
-  B3:R3!{[o1;o3;k] $[k=`filter;{x[`W;`filter]} each WS;.hm.b3run[o1;o3;;k] each WS]}[o1;o3] each R3;
+.d.b3:{[] o1:.hm.popen[11;1]; o3:.hm.popen[11;.hm.HP]; R3:`static`filter`cost`decay`regime;
+  B3:R3!{[o1;o3;k] $[k in `static`filter;{[k;W] W[`W;k]}[k] each WS;.hm.b3run[o1;o3;;k] each WS]}[o1;o3] each R3;
   S3:R3!{[B3;k] .hm.b3score'[WS;B3 k]}[B3] each R3;
   wk:(til 20) cross R3; v:{[S3;x] S3[x 1;x 0] `gross`net`to`cashS`cashC}[S3] each wk;
   .d.csv["b3_worlds";`world`rule`gross`net`turnover`cashStress`cashCalm;(wk[;0];wk[;1]),flip v];
   {[S3;m;k] .d.put["b3.",string[m],".",string k;avg (S3 k) m]}[S3] .' `gross`net`to`cashS`cashC cross R3;
-  {[S3;a;b] q:((S3 a)`net)-(S3 b)`net; .d.put'[("b3.d.";"b3.se.";"b3.win."),\:string[a],".",string b;(avg q;.d.se q;sum q>0)]}[S3]'[`cost`regime`regime`decay;`filter`cost`decay`cost];
+  {[S3;a;b] q:((S3 a)`net)-(S3 b)`net; .d.put'[("b3.d.";"b3.se.";"b3.win."),\:string[a],".",string b;(avg q;.d.se q;sum q>0)]}[S3]'[`cost`regime`regime`decay`cost`filter;`filter`cost`decay`cost`static`static];
   qq:{x[`out;`filter;`sr]-x[`out;`static;`sr]} each WS; wm:.hm.imax neg abs qq-avg qq; Wm:WS wm;
   st:TIN _ Wm`s; sw:1+where (1=1_st)&0=-1_st; t1:first sw where sw>250; ix:(t1-40)+til 160;
   cw:{[B3;wm;ix;k] ((raze {.hm.STEP#enlist x} each B3[k] wm)[;10]) ix}[B3;wm;ix] each R3;

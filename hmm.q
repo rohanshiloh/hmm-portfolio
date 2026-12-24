@@ -138,7 +138,7 @@ if[not `qp in key `; system"l qp.q"];
   R:.hm.TIN _ r,'0f;
   out:{[R;W] x:sum each R*raze {.hm.STEP#enlist x} each W;
     `ret`vol`sr`dd`to`cash`x!(.hm.YR*avg x;(sqrt .hm.YR)*sdev x;.hm.sr x;.hm.dd x;
-      (sum sum abs 1_deltas W)%.hm.TOUT%.hm.YR;avg last each W;x)}[R] each W;
+      (sum sum abs 10#/:1_deltas W)%.hm.TOUT%.hm.YR;avg last each W;x)}[R] each W;
   `s`r`P`lls`L`ll`al`gm`ts`pf`W`out!(s;r;P;fe 1;po`L;po`ll;al;gm;ts;pf;W;out)};
 
 / ── Lab B3: the plan: H periods ahead, a cost for every change ─────────────────
@@ -178,7 +178,8 @@ if[not `qp in key `; system"l qp.q"];
   {[o;W;rule;wp;j] i:.hm.b3in[W;j;rule]; .hm.plan[o;i[;0];i[;1];wp]}[o;W;rule]\[(10#0f),1f;til count W`ts]};
 / gross and net Sharpe (BPS a unit traded, paid on the first day of the week), turnover a year, cash on stressed and calm days
 .hm.b3score:{[W;Wb] R:.hm.TIN _ W[`r],'0f; Wd:raze {.hm.STEP#enlist x} each Wb; x:sum each R*Wd;
-  tr:sum each abs 1_deltas Wb; cost:@[count[x]#0f;.hm.STEP*1+til count tr;:;.hm.BPS*tr]; st:.hm.TIN _ W`s;
+  tr:sum each abs 10#/:1_deltas Wb;                              / the ten names: cash is the other side
+   cost:@[count[x]#0f;.hm.STEP*1+til count tr;:;.hm.BPS*tr]; st:.hm.TIN _ W`s;
   `gross`net`to`cashS`cashC!(.hm.sr x;.hm.sr x-cost;(sum tr)%.hm.TOUT%.hm.YR;avg Wd[where st=1;10];avg Wd[where st=0;10])};
 
 / ── a tickerplant subscriber, for real bars (not run by the labs) ───────────────
