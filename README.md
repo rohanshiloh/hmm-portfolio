@@ -1,8 +1,6 @@
 # Weights with a Hidden State
 
-**Regime-Switching Portfolios with Hidden Markov Models in q/KDB+**, the third of
-[Weights in Motion](https://rohanshiloh.github.io/port-opt-stack/) and
-[Weights with Error Bars](https://rohanshiloh.github.io/bayes-portfolio/).
+**Regime-Switching Portfolios with Hidden Markov Models in q/KDB+**, Part III of the Weights Quartet.
 
 *Weights in Motion* takes μ and Σ as known; *Weights with Error Bars* makes them uncertain but constant.
 Here they switch between a calm regime and a stressed one that nobody announces. A two-state hidden Markov
@@ -10,6 +8,17 @@ model is fitted by Baum–Welch, filtered one bar at a time, and the probability
 optimiser's μ and Σ through the mixture's moments, then solved with OSQP.
 
 **Read it:** <https://rohanshiloh.github.io/hmm-portfolio/>
+
+## The Weights Quartet
+
+Four papers on portfolios in q/KDB+. This repo is Part III.
+
+| | Paper | What it adds | Repo |
+|---|---|---|---|
+| I | [Weights in Motion](https://rohanshiloh.github.io/port-opt-stack/) | intraday optimisation on OSQP, re-solved as fills arrive | [port-opt-stack](https://github.com/rohanshiloh/port-opt-stack) |
+| II | [Weights with Error Bars](https://rohanshiloh.github.io/bayes-portfolio/) | Bayesian estimates of returns and covariance, and error bars on the weights | [bayes-portfolio](https://github.com/rohanshiloh/bayes-portfolio) |
+| III | [Weights with a Hidden State](https://rohanshiloh.github.io/hmm-portfolio/) | regime-switching portfolios with hidden Markov models | [hmm-portfolio](https://github.com/rohanshiloh/hmm-portfolio) |
+| IV | [Bayesian Weights with a Hidden State](https://rohanshiloh.github.io/bayes-hmm/) | a Bayesian HMM sampled by Gibbs and FFBS, on Ken French's daily returns | [bayes-hmm](https://github.com/rohanshiloh/bayes-hmm) |
 
 rohanshiloh@outlook.com
 
