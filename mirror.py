@@ -384,11 +384,11 @@ def main():
     # A5: the filter against a memoryless mixture and a volatility threshold, on the twenty test decades
     A5 = {k: [] for k in A5RULES}; S5 = {k: [] for k in A5RULES}; thrs = []
     for W_ in WS:
-        dp, thr = detectors(W_); thrs.append(thr); P = W_["P"]; ts = W_["ts"]; st = W_["s"][TIN:]
+        dp, thr = detectors(W_); thrs.append(thr); P5 = W_["P"]; ts5 = W_["ts"]; st5 = W_["s"][TIN:]
         for k in A5RULES:
-            A5[k].append(calls(dp[k][TIN:], st))
+            A5[k].append(calls(dp[k][TIN:], st5))
             if k == "filter": Wb = W_["W"]["filter"]
-            else: Wb = solve_mix(P, np.c_[1 - dp[k][ts], dp[k][ts]])
+            else: Wb = solve_mix(P5, np.c_[1 - dp[k][ts5], dp[k][ts5]])
             S5[k].append(b3score(W_, Wb))
     for k in A5RULES:
         lags = [l for c in A5[k] for l in c["lags"]]; nsw = sum(c["nsw"] for c in A5[k])
@@ -403,8 +403,8 @@ def main():
     csv("a5_worlds", ["world", "rule", "acc", "lag", "fa", "flip", "gross", "net", "turnover"],
         [(str(w), k, A5[k][w]["acc"], np.mean(A5[k][w]["lags"]) if A5[k][w]["lags"] else float("nan"), A5[k][w]["fa"], A5[k][w]["flip"],
           S5[k][w]["gross"], S5[k][w]["net"], S5[k][w]["to"]) for w in range(NW) for k in A5RULES])
-    dp, _ = detectors(w0); st = s[TIN:]; sw = np.where((st[1:] == 1) & (st[:-1] == 0))[0] + 1; t1 = sw[sw > 300][0]; ix = np.arange(t1 - 40, t1 + 120)
-    csv("a5_path", ["day", "state"] + A5RULES, [(i, st[i], *[dp[k][TIN + i] for k in A5RULES]) for i in ix]); put("a5.t1", t1, 0)
+    dp, _ = detectors(w0); st5 = s[TIN:]; sw = np.where((st5[1:] == 1) & (st5[:-1] == 0))[0] + 1; t1 = sw[sw > 300][0]; ix = np.arange(t1 - 40, t1 + 120)
+    csv("a5_path", ["day", "state"] + A5RULES, [(i, st5[i], *[dp[k][TIN + i] for k in A5RULES]) for i in ix]); put("a5.t1", t1, 0)
 
     # B2: how fast the regime is forgotten
     lam = P["A"][0, 0] + P["A"][1, 1] - 1; lt = TA[0, 0] + TA[1, 1] - 1; pi1 = (1 - P["A"][0, 0]) / (2 - P["A"][0, 0] - P["A"][1, 1])
