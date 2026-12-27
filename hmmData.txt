@@ -1,4 +1,4 @@
-2026.12.27D04:07:17.893193000
+2026.12.27D04:11:25.143327000
 PASS  a1.iters          q 15f             mirror 15f             tol 2
 PASS  a1.ll             q 75274.91307947  mirror 75274.91307947  tol 0.001
 PASS  a1.mono           q 1f              mirror 1f              tol 0
@@ -171,24 +171,24 @@ PASS  a5.se.vol         q 0.037089048214  mirror 0.037089048214  tol 0.0001
 PASS  a5.win.vol        q 8f              mirror 8f              tol 0
 PASS  a5.thr            q 0.165175793931  mirror 0.165175793931  tol 1.0000000000000001e-09
 PASS  a5.t1             q 456f            mirror 456f            tol 0
-FAIL  b2.lam            q 0.948376973633  mirror 0.947444212455  tol 9.9999999999999995e-07
+PASS  b2.lam            q 0.948376973633  mirror 0.948376973633  tol 9.9999999999999995e-07
 PASS  b2.lamT           q 0.949999999999  mirror 0.949999999999  tol 9.9999999999999998e-13
-FAIL  b2.half           q 13.07745805704  mirror 12.83909690687  tol 0.0001
+PASS  b2.half           q 13.07745805704  mirror 13.07745805704  tol 0.0001
 PASS  b2.halfT          q 13.51340733396  mirror 13.51340733396  tol 1.0000000000000001e-09
-FAIL  b2.lam21          q 0.328549657073  mirror 0.321830048935  tol 9.9999999999999995e-07
-FAIL  b2.pi1            q 0.138888711768  mirror 0.180098752071  tol 9.9999999999999995e-07
-FAIL  b2.days07         q 6.729309084963  mirror 6.606654831638  tol 0.0001
+PASS  b2.lam21          q 0.328549657073  mirror 0.328549657073  tol 9.9999999999999995e-07
+PASS  b2.pi1            q 0.138888711768  mirror 0.138888711768  tol 9.9999999999999995e-07
+PASS  b2.days07         q 6.729309084963  mirror 6.729309084963  tol 0.0001
 PASS  c1.p.calm         q 0.008029517708  mirror 0.008029517708  tol 9.9999999999999995e-07
-FAIL  c1.allCash.calm   q 0.001           mirror 0.002           tol 0
-FAIL  c1.width.calm     q 0.352776830801  mirror 0.419807382124  tol 1.0000000000000001e-05
+PASS  c1.allCash.calm   q 0.001           mirror 0.001           tol 0
+PASS  c1.width.calm     q 0.352776830801  mirror 0.352776830801  tol 1.0000000000000001e-05
 PASS  c1.ptCash.calm    q 0f              mirror 0f              tol 1.0000000000000001e-05
 PASS  c1.day.calm       q 1085f           mirror 1085f           tol 0
 PASS  c1.stress.calm    q 0.008000000000  mirror 0.008000000000  tol 0
 PASS  c1.p.trans        q 0.520756785933  mirror 0.520756785933  tol 9.9999999999999995e-07
-FAIL  c1.allCash.trans  q 0.049000000000  mirror 0.071999999999  tol 0
-FAIL  c1.width.trans    q 0.521461020906  mirror 0.558164998999  tol 1.0000000000000001e-05
+PASS  c1.allCash.trans  q 0.049000000000  mirror 0.049000000000  tol 0
+PASS  c1.width.trans    q 0.521461020906  mirror 0.521461020906  tol 1.0000000000000001e-05
 PASS  c1.ptCash.trans   q 0.478456851305  mirror 0.478456851305  tol 1.0000000000000001e-05
 PASS  c1.day.trans      q 980f            mirror 980f            tol 0
 PASS  c1.stress.trans   q 0.503           mirror 0.503           tol 0
-FAIL  c2.maxdiff        q 0f              mirror 0.750128889839  tol 9.9999999999999998e-13
-182 of 192 pass
+PASS  c2.maxdiff        q 0f              mirror 0f              tol 9.9999999999999998e-13
+192 of 192 pass
