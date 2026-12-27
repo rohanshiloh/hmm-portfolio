@@ -234,6 +234,25 @@ def b3score(W_, Wb):
     st = W_["s"][TIN:]
     return dict(gross=sharpe(x), net=sharpe(x - cost), to=tr.sum() / (TOUT / YR), cashS=Wd[st == 1, N].mean(), cashC=Wd[st == 0, N].mean(), x=x - cost)
 
+# ---------- Lab A5: what the memory is worth -------------------------------------------
+A5RULES = ["filter", "gmm", "vol"]
+def detectors(W_):
+    """three readings of the state, each from data up to the day itself: the filter (with memory), the same
+    densities with A's rows set to pi (a Gaussian mixture, no memory), and a trailing volatility above its
+    in-sample 80th percentile. Returns P(stress) for each day and the threshold."""
+    P, L, r = W_["P"], W_["L"], W_["r"]; a = P["A"]; pi = np.array([a[1, 0], a[0, 1]]) / (a[0, 1] + a[1, 0])
+    B = pi * np.exp(L - L.max(1)[:, None]); g = B / B.sum(1)[:, None]
+    x = r[:, :N].mean(1); v = np.array([x[max(0, t - 20):t + 1].std() for t in range(len(x))])
+    thr = np.sort(v[20:TIN])[int(math.floor(.8 * (TIN - 20)))]
+    return dict(filter=W_["al"][:, 1], gmm=g[:, 1], vol=(v > thr).astype(float)), thr
+def calls(p, st):
+    """accuracy, lag into stress, spells missed, false-alarm days and flips a year, on the test decade"""
+    c = (p > .5).astype(int); sw = np.where((st[1:] == 1) & (st[:-1] == 0))[0] + 1; lags = []
+    for t in sw:
+        h = np.where(c[t:t + 26] == 1)[0]
+        if len(h): lags.append(h[0])
+    return dict(acc=(c == st).mean(), lags=lags, nsw=len(sw), fa=((c == 1) & (st == 0)).sum() / (TOUT / YR), flip=(np.diff(c) != 0).sum() / (TOUT / YR))
+
 RULES = ["static", "filter", "smoother", "oracle"]
 TIN, TOUT, STEP, NW = 2520, 2520, 5, 20
 def world(w):
@@ -361,6 +380,31 @@ def main():
     Wm = WS[wm]; st = Wm["s"][TIN:]; sw = np.where((st[1:] == 1) & (st[:-1] == 0))[0] + 1; t1 = sw[sw > 250][0]; ix = np.arange(t1 - 40, t1 + 120)
     cw = {k: np.repeat(np.asarray(B3[k][wm]), STEP, 0)[:, N] for k in B3RULES}
     csv("b3_path", ["day", "state"] + B3RULES, [(i, st[i], *[cw[k][i] for k in B3RULES]) for i in ix]); put("b3.t1", t1, 0)
+
+    # A5: the filter against a memoryless mixture and a volatility threshold, on the twenty test decades
+    A5 = {k: [] for k in A5RULES}; S5 = {k: [] for k in A5RULES}; thrs = []
+    for W_ in WS:
+        dp, thr = detectors(W_); thrs.append(thr); P = W_["P"]; ts = W_["ts"]; st = W_["s"][TIN:]
+        for k in A5RULES:
+            A5[k].append(calls(dp[k][TIN:], st))
+            if k == "filter": Wb = W_["W"]["filter"]
+            else: Wb = solve_mix(P, np.c_[1 - dp[k][ts], dp[k][ts]])
+            S5[k].append(b3score(W_, Wb))
+    for k in A5RULES:
+        lags = [l for c in A5[k] for l in c["lags"]]; nsw = sum(c["nsw"] for c in A5[k])
+        put(f"a5.acc.{k}", np.mean([c["acc"] for c in A5[k]]), 1e-9); put(f"a5.lag.{k}", np.mean(lags), 1e-9)
+        put(f"a5.miss.{k}", 1 - len(lags) / nsw, 1e-9); put(f"a5.fa.{k}", np.mean([c["fa"] for c in A5[k]]), 1e-9)
+        put(f"a5.flip.{k}", np.mean([c["flip"] for c in A5[k]]), 1e-9)
+        for m_ in ("gross", "net", "to"): put(f"a5.{m_}.{k}", np.mean([s_[m_] for s_ in S5[k]]), 1e-4)
+    for k in ("gmm", "vol"):
+        q = np.array([S5["filter"][w]["net"] - S5[k][w]["net"] for w in range(NW)])
+        put(f"a5.d.{k}", q.mean(), 1e-4); put(f"a5.se.{k}", q.std(ddof=1) / NW ** .5, 1e-4); put(f"a5.win.{k}", (q > 0).sum(), 0)
+    put("a5.thr", YR ** .5 * np.mean(thrs), 1e-9)
+    csv("a5_worlds", ["world", "rule", "acc", "lag", "fa", "flip", "gross", "net", "turnover"],
+        [(str(w), k, A5[k][w]["acc"], np.mean(A5[k][w]["lags"]) if A5[k][w]["lags"] else float("nan"), A5[k][w]["fa"], A5[k][w]["flip"],
+          S5[k][w]["gross"], S5[k][w]["net"], S5[k][w]["to"]) for w in range(NW) for k in A5RULES])
+    dp, _ = detectors(w0); st = s[TIN:]; sw = np.where((st[1:] == 1) & (st[:-1] == 0))[0] + 1; t1 = sw[sw > 300][0]; ix = np.arange(t1 - 40, t1 + 120)
+    csv("a5_path", ["day", "state"] + A5RULES, [(i, st[i], *[dp[k][TIN + i] for k in A5RULES]) for i in ix]); put("a5.t1", t1, 0)
 
     # B2: how fast the regime is forgotten
     lam = P["A"][0, 0] + P["A"][1, 1] - 1; lt = TA[0, 0] + TA[1, 1] - 1; pi1 = (1 - P["A"][0, 0]) / (2 - P["A"][0, 0] - P["A"][1, 1])

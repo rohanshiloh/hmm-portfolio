@@ -126,6 +126,19 @@ if[not `qp in key `; system"l qp.q"];
 / n steps from v0: n+1 points, the start included
 .hm.vpath:{[x;a;v0;n] .hm.vstep[x;a]\[n;v0]};
 
+/ ── Lab A5: what the memory is worth ────────────────────────────────────────────
+/ Three readings of the state, each from data up to the day itself: the filter, the same densities with A's rows
+/ set to pi (a Gaussian mixture: no memory), and a trailing 21-day volatility of the equal-weighted book above its
+/ in-sample 80th percentile. Returns (P(stress) by detector, every day; the threshold).
+.hm.det:{[W] P:W`P; L:W`L; a:P`A; pi:(a[1;0];a[0;1])%a[0;1]+a[1;0];
+  B:pi*/:exp L-max each L; g:B%sum each B;
+  v:21 mdev avg each W`r; thr:(asc 20_.hm.TIN#v) floor 0.8*.hm.TIN-20;
+  (`filter`gmm`vol!((W`al)[;1];g[;1];`float$v>thr);thr)};
+/ accuracy, the lags into stress, false-alarm days and flips a year, over the test decade
+.hm.calls:{[p;st] c:`long$p>0.5; sw:1+where (1=1_st)&0=-1_st;
+  lg:{[c;t] first where 1=c t+til 26}[c] each sw; lg:lg where not null lg; y:.hm.TOUT%.hm.YR;
+  `acc`lags`nsw`fa`flip!(avg c=st;lg;count sw;(sum (c=1)&st=0)%y;(sum 0<>1_deltas c)%y)};
+
 / ── one world: 20 years, fitted on the first ten, traded weekly through the second ten ──
 .hm.TIN:2520; .hm.TOUT:2520; .hm.STEP:5; .hm.RULES:`static`filter`smoother`oracle;
 .hm.world:{[o;w] .hm.s:100+w; sm:.hm.sim .hm.TIN+.hm.TOUT; s:sm`s; r:sm`r;

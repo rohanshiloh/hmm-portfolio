@@ -107,6 +107,16 @@ def a3():
     g.text(808, y(.9), "all cash from"); g.text(808, y(.9) + 17, f"p = {NUM['a3.pAll']:.2f}" if "a3.pAll" in NUM else "")
     return g.out()
 RL = dict(static="Static", filter="Filter", smoother="Smoother", oracle="Oracle")
+R5 = dict(filter="filter, with memory", gmm="mixture, no memory", vol="volatility threshold")
+def a5():
+    R = rd("a5_path"); d0, d1 = R[0]["day"], R[-1]["day"] + 1; g = Svg(960, 330, "One hundred and sixty days of world 0's test decade around a switch into stress: the true regime and three real-time readings of it")
+    x = sc(d0, d1, 70, 930); y = sc(0, 1, 270, 30); stress_bands(g, x, R, "state", 30, 270)
+    yax(g, y, [0, .5, 1], 70, 930, lambda v: f"{v:.1f}"); g.text(70, 18, "P(stress), or the threshold's call", k="h"); g.line(70, y(.5), 930, y(.5), "muted", 1, "2 3")
+    st = lambda k: [p for i, r in enumerate(R) for p in ((x(r["day"]), y(r[k])), (x(r["day"] + 1), y(r[k])))]
+    g.path(st("vol"), "faint", 5, o=.9); g.path([(x(r["day"] + .5), y(r["gmm"])) for r in R], "s1", 1.2); g.path([(x(r["day"] + .5), y(r["filter"])) for r in R], "s0", 2.4)
+    xax(g, x, [d0 + 20 * i for i in range(9)], 270, lambda d: f"{d:.0f}"); g.text(500, 306, "day of the test decade", "middle")
+    g.rect(250, 316, 20, 10, "sig", .2); g.text(276, 325, "truly stress"); g.line(380, 321, 404, 321, "s0", 2.5); g.text(411, 325, R5["filter"]); g.line(570, 321, 594, 321, "s1", 1.4); g.text(601, 325, R5["gmm"]); g.line(770, 321, 794, 321, "faint", 5); g.text(801, 325, R5["vol"])
+    return g.out()
 def b1():
     R = rd("b1_worlds"); g = Svg(960, 330, "Sharpe ratio over ten years out of sample, by rule, one dot per world, with the mean and a 95% interval")
     x, y = sc(-.5, 3.5, 90, 900), sc(-.5, 1.1, 280, 30); yax(g, y, [-.4, -.2, 0, .2, .4, .6, .8, 1], 90, 900, lambda v: minus(f"{v:.1f}")); g.text(90, 14, "Sharpe ratio over the test decade", k="h")
@@ -199,8 +209,9 @@ CAP = dict(
  b2="<b>Measured · Lab B2.</b> Solid: the fitted matrix. Dashed: the true one. Every curve approaches the long-run share at the rate λ = a₀₀ + a₁₁ − 1. Data: <code>b2_decay.csv</code>.",
  b3="<b>Measured · Lab B3.</b> Twenty worlds, ten years each after the fit. Each grey line runs from one world's Sharpe ratio before costs to its ratio after a charge of 20 basis points on every unit of the ten names traded. The static book trades once, so its two are the same. Blue: the means, hollow before costs and filled after, with a 95% interval. Data: <code>b3_worlds.csv</code>.",
  b3path="<b>Measured · Lab B3.</b> World {{b1.pathWorld d}}, the first stress spell after day 250 of its test decade, shaded. Grey: B1's filter with no cost. Dotted: the static book, which never trades. Blue: one period with the cost. Orange: the three-period plan with the regime forecast, which expects the stress to fade. Purple, dashed: three periods with a fixed fade. Data: <code>b3_path.csv</code>.",
+ a5="<b>Measured · Lab A5.</b> World 0, the first switch into stress after day 300 of its test decade, with 40 days before and 120 after. Every line uses only the days up to its own. Blue: the filter. Purple: the same fitted densities with no memory, so each day is judged alone. Grey: the trailing 21-day volatility of the equal-weighted book above its in-sample 80th percentile, {{a5.thr p1}}% a year on average over the twenty fits. Data: <code>a5_path.csv</code>, <code>a5_worlds.csv</code>.",
  c1="<b>Measured · Lab C1.</b> World 0. Blue: the calmest weekly date of the test decade, P(stress) = {{c1.p.calm p1}}%. Orange: the date closest to an even chance, {{c1.p.trans p0}}%. The dot is what the mixture of Lab A3 holds; the band is what 1,000 draws would hold if each knew its state. Data: <code>c1_bands.csv</code>.")
-figs = dict(flow=flow, a1=a1, a2=a2, a3=a3, a4=a4, b1=b1, b1path=b1path, b2=b2, b3=b3, b3path=b3path, c1=c1)
+figs = dict(flow=flow, a1=a1, a2=a2, a3=a3, a4=a4, a5=a5, b1=b1, b1path=b1path, b2=b2, b3=b3, b3path=b3path, c1=c1)
 def tbl(h, rows): return '<div class="scroll"><table class="num"><thead><tr>' + "".join(f"<th>{x}</th>" for x in h) + "</tr></thead><tbody>" + "".join("<tr>" + "".join(f"<td>{x}</td>" for x in r) + "</tr>" for r in rows) + "</tbody></table></div>"
 N = lambda k, f: fmt(NUM[k], f)
 def a1t():
@@ -217,7 +228,10 @@ def b1t():
 def b3t():
     return tbl(["Rule", "Sharpe, gross", "Sharpe, net of 20 bp", "Turnover a year", "Cash on stressed days, %", "Cash on calm days, %"],
                [[R3[k], N(f"b3.gross.{k}", "f3"), N(f"b3.net.{k}", "f3"), N(f"b3.to.{k}", "f1"), N(f"b3.cashS.{k}", "p0"), N(f"b3.cashC.{k}", "p0")] for k in R3])
-tables = dict(a1=a1t, b1=b1t, b3=b3t)
+def a5t():
+    return tbl(["Detector", "Right, % of days", "Days late into stress", "Spells missed, %", "False-alarm days a year", "Flips a year", "Turnover a year", "Sharpe, gross", "Sharpe, net of 20 bp"],
+               [[R5[k], N(f"a5.acc.{k}", "p1"), N(f"a5.lag.{k}", "f1"), N(f"a5.miss.{k}", "p0"), N(f"a5.fa.{k}", "f1"), N(f"a5.flip.{k}", "f1"), N(f"a5.to.{k}", "f1"), N(f"a5.gross.{k}", "f3"), N(f"a5.net.{k}", "f3")] for k in R5])
+tables = dict(a1=a1t, a5=a5t, b1=b1t, b3=b3t)
 SRC = [("hmm.q", "the library", ""), ("dump.q", "every lab, and the comparison", ""), ("mirror.py", "the same in NumPy", "py")]
 WJ = "{\u2060{"
 def main():

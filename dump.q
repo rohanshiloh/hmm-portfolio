@@ -79,6 +79,22 @@ w0:WS 0; P:w0`P; s:w0`s; r:w0`r; TIN:.hm.TIN; TOUT:.hm.TOUT;
   .d.put'[("a4.escD";"a4.topD";"a4.topA";"a4.gridGap";"a4.floor");
     (first where 1<100*q*sep;first where 0.01>top-Lp 3;first where 0.01>top-Lp 0;top-max Ls;top-min Ls)];};
 
+/ ── A5: the filter against a memoryless mixture and a volatility threshold ────────
+.d.a5:{[] R5:`filter`gmm`vol; D:.hm.det each WS;
+  C:R5!{[D;k] {[D;k;w] .hm.calls[.hm.TIN _ D[w;0;k];.hm.TIN _ WS[w;`s]]}[D;k] each til 20}[D] each R5;
+  S:R5!{[D;k] {[D;k;w] W:WS w; q:D[w;0;k] W`ts;
+      Wb:$[k=`filter;W[`W;`filter];.hm.solveMix[o;W`P] each flip (1-q;q)]; .hm.b3score[W;Wb]}[D;k] each til 20}[D] each R5;
+  {[C;S;k] lg:raze (C k)`lags;
+    .d.put'[("a5.acc.";"a5.lag.";"a5.miss.";"a5.fa.";"a5.flip.";"a5.gross.";"a5.net.";"a5.to."),\:string k;
+      (avg (C k)`acc;avg lg;1-(count lg)%sum (C k)`nsw;avg (C k)`fa;avg (C k)`flip;avg (S k)`gross;avg (S k)`net;avg (S k)`to)]}[C;S] each R5;
+  {[S;k] q:((S`filter)`net)-(S k)`net; .d.put'[("a5.d.";"a5.se.";"a5.win."),\:string k;(avg q;.d.se q;sum q>0)]}[S] each `gmm`vol;
+  .d.put["a5.thr";(sqrt .hm.YR)*avg D[;1]];
+  wk:(til 20) cross R5;
+  v:{[C;S;x] c:C[x 1;x 0]; s:S[x 1;x 0]; (c`acc;$[count c`lags;avg c`lags;0n];c`fa;c`flip;s`gross;s`net;s`to)}[C;S] each wk;
+  .d.csv["a5_worlds";`world`rule`acc`lag`fa`flip`gross`net`turnover;(wk[;0];wk[;1]),flip v];
+  st:TIN _ s; sw:1+where (1=1_st)&0=-1_st; t1:first sw where sw>300; ix:(t1-40)+til 160;
+  .d.csv["a5_path";`day`state,R5;(ix;st ix),{[d;ix;k] (TIN _ d k) ix}[D[0;0];ix] each R5]; .d.put["a5.t1";t1];};
+
 / ── B1: four rules, twenty worlds, ten years out of sample each ─────────────────
 .d.b1:{[] ms:`ret`vol`sr`dd`to`cash; R:.hm.RULES;
   g:{[m;k] {[m;k;W] W[`out;k;m]}[m;k] each WS};                  / one measure, one rule, every world
@@ -129,7 +145,7 @@ w0:WS 0; P:w0`P; s:w0`s; r:w0`r; TIN:.hm.TIN; TOUT:.hm.TOUT;
   .d.put["c2.maxdiff";max max abs on-TIN _ al]; .d.put["c2.us";1e-3*(`long$dt)%TOUT];};
 
 / ── run, then compare with the mirror ───────────────────────────────────────────
-.d.run'[("A1";"A2";"A3";"A4";"B1";"B2";"B3";"C1";"C2");(.d.a1;.d.a2;.d.a3;.d.a4;.d.b1;.d.b2;.d.b3;.d.c1;.d.c2)];
+.d.run'[("A1";"A2";"A3";"A4";"A5";"B1";"B2";"B3";"C1";"C2");(.d.a1;.d.a2;.d.a3;.d.a4;.d.a5;.d.b1;.d.b2;.d.b3;.d.c1;.d.c2)];
 .d.T:([] name:.d.E[;0]; val:.d.E[;1]);
 `:bench/numbers.csv 0: csv 0: .d.T;
 `:bench/engine.txt 0: enlist "dump.q (KDB-X / kdb+ ",string[.z.K],", OSQP ",.qp.ver[::],")";

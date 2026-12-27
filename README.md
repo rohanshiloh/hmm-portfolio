@@ -51,6 +51,7 @@ Set `QOSQP=/path/to/qosqp` (no extension) to use another.
 | A2 | Filter, smoother and Viterbi against the true path |
 | A3 | The book as the probability of stress runs from 0 to 1 |
 | A4 | The landscape Baum–Welch climbs: two summits, a pass, and a start that stops on it |
+| A5 | What the memory is worth: the filter against a memoryless mixture and a volatility threshold |
 | B1 | Twenty worlds, ten years out of sample: static, filter, smoother, oracle |
 | B2 | How fast a regime belief decays, and what it means for a multi-period plan |
 | B3 | Costs and the plan: a cost term in the optimiser, and three weeks planned with the regime forecast |
